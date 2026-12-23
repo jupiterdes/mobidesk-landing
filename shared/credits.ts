@@ -1,0 +1,15 @@
+export interface Credit { asset: string; creator: string; source: string; licence: string; licenceUrl: string; where: string }
+/** Single source for the /credits page and CREDITS.md (`npm run credits`). */
+export const CREDITS: Credit[] = [
+  { asset: "Crosshair sprite (crosshair.png), Starter Kit FPS", creator: "Kenney", source: "https://github.com/KenneyNL/Starter-Kit-FPS", licence: "CC0 1.0", licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/", where: "Landing page hero" },
+  { asset: "Selector sprite (selector.png), Starter Kit City Builder", creator: "Kenney", source: "https://github.com/KenneyNL/Starter-Kit-City-Builder", licence: "CC0 1.0", licenceUrl: "https://creativecommons.org/publicdomain/zero/1.0/", where: "Landing page hero and 404 page" },
+  { asset: "Lucide icons", creator: "Lucide contributors", source: "https://lucide.dev", licence: "ISC (some icons MIT, from Feather)", licenceUrl: "https://lucide.dev/license", where: "Interface icons on every page" },
+  { asset: "Teko", creator: "The Teko Project Authors", source: "https://github.com/googlefonts/teko", licence: "SIL Open Font License 1.1", licenceUrl: "https://openfontlicense.org", where: "Headings and rank numbers, PNG player cards" },
+  { asset: "Barlow Condensed", creator: "The Barlow Project Authors", source: "https://github.com/jpt/barlow", licence: "SIL Open Font License 1.1", licenceUrl: "https://openfontlicense.org", where: "Navigation, buttons, labels, player cards and README badge" },
+  { asset: "Barlow", creator: "The Barlow Project Authors", source: "https://github.com/jpt/barlow", licence: "SIL Open Font License 1.1", licenceUrl: "https://openfontlicense.org", where: "Body text, player cards and resume PDF" },
+  { asset: "Noto Sans Devanagari", creator: "The Noto Project Authors", source: "https://github.com/notofonts/devanagari", licence: "SIL Open Font License 1.1", licenceUrl: "https://openfontlicense.org", where: "Devanagari text in player cards and resume PDF" },
+  { asset: "Rank emblems, logo, banners and hero artwork", creator: "Rankerrrz (original SVG)", source: "https://github.com/jupiterdes/mobidesk-landing/tree/main/shared", licence: "Original work for this project", licenceUrl: "https://github.com/jupiterdes/mobidesk-landing", where: "Every page, player cards, README badge" },
+  { asset: "Sample project screens", creator: "Rankerrrz (original SVG)", source: "https://github.com/jupiterdes/mobidesk-landing/tree/main/client/public/sample", licence: "Original work for this project", licenceUrl: "https://github.com/jupiterdes/mobidesk-landing", where: "Projects belonging to sample accounts" },
+];
+export const creditsMarkdown = () =>
+  `# Credits\n\nGenerated from \`shared/credits.ts\` with \`npm run credits\`. The public page at \`/credits\` uses the same list.\nEmblems, logo, banners, hero and sample screens are hand-written SVG code. No image generator was used.\n\n| Asset | Creator | Source | Licence | Used in |\n| --- | --- | --- | --- | --- |\n${CREDITS.map((c) => `| ${c.asset} | ${c.creator} | ${c.source} | [${c.licence}](${c.licenceUrl}) | ${c.where} |`).join("\n")}\n`;

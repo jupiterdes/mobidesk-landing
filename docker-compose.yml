@@ -1,0 +1,11 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: rankerrrz
+      POSTGRES_PASSWORD: rankerrrz
+      POSTGRES_DB: rankerrrz
+    ports: ["5433:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+volumes:
+  db:
