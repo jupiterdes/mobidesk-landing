@@ -8,6 +8,7 @@ const server = createApp().listen(env.PORT, "0.0.0.0", () => {
   const off = Object.entries(features).filter(([, on]) => !on).map(([name]) => name);
   if (off.length) console.log(`Not configured: ${off.join(", ")}`);
   if (!features.email && env.NODE_ENV === "production") console.warn("SMTP_URL is not set. Nobody will receive verification or reset emails.");
+  if (env.HEADER_SESSIONS) console.warn("HEADER_SESSIONS is on. Use it for previews only, never in production.");
 });
 const jobs = startJobs();
 for (const signal of ["SIGINT", "SIGTERM"] as const)

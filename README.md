@@ -28,7 +28,7 @@ Without `SMTP_URL`, emails are written to `.mail/` as text files. Open the newes
 npm run build && npm run db:migrate && npm start
 ```
 
-One process serves the API and the website on `PORT`. Set `NODE_ENV=production`, an `https://` `APP_URL`, `SMTP_URL`, `TRUST_PROXY` (the number of proxies in front) and a persistent `UPLOAD_DIR`. Run a single process: background jobs and rate limits are kept in memory.
+One process serves the API and the website on `PORT`. Set `NODE_ENV=production`, an `https://` `APP_URL`, `SMTP_URL`, `TRUST_PROXY` (the number of proxies in front) and a persistent `UPLOAD_DIR`. Run a single process: background jobs and rate limits are kept in memory. Leave `HEADER_SESSIONS=false`; it is a weaker login for previews inside a frame that blocks cookies.
 
 ## Settings
 

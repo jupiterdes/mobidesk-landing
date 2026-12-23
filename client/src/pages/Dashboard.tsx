@@ -4,9 +4,9 @@ import { Link } from "react-router";
 import { AchievementDialog, ConfirmButton } from "../components/dialogs";
 import { IconButton } from "../components/icon";
 import { Emblem, Progress } from "../components/art";
-import { Area, Block, Button, ButtonAnchor, ButtonLink, date, Empty, Field, FormError, Input, Load, Modal, PageHead, Person, SampleTag, VerifiedTag } from "../components/ui";
+import { Area, Block, Button, ButtonLink, date, Empty, Field, FormError, Input, Load, Modal, PageHead, Person, SampleTag, VerifiedTag } from "../components/ui";
 import { reviewRequestSchema } from "../../../shared/schemas";
-import { api } from "../lib/api";
+import { api, download } from "../lib/api";
 import { useAction, useApi, useForm, useHash, useMe, useTitle } from "../lib/hooks";
 import type { Achievement, Dashboard as D } from "../lib/types";
 
@@ -14,11 +14,12 @@ export default function Dashboard() {
   useTitle("Dashboard");
   const q = useApi<D>("/me/dashboard");
   const me = useMe()!;
+  const resume = useAction();
   useHash(!!q.data);
   if (me.role !== "STUDENT") return <><PageHead title="Dashboard">You are signed in as {me.role === "ADMIN" ? "an administrator" : "a mentor"}, so you review work instead of ranking.</PageHead><div className="wrap flex flex-wrap gap-3"><ButtonLink to="/mentor" primary>Open the review queue</ButtonLink>{me.role === "ADMIN" && <ButtonLink to="/admin">Open admin</ButtonLink>}</div></>;
   return (
     <>
-      <PageHead title="Dashboard" aside={<><ButtonLink to="/projects/new" primary>Add a project</ButtonLink><ButtonAnchor href="/api/resume.pdf" download>Export resume</ButtonAnchor></>} />
+      <PageHead title="Dashboard" aside={<><ButtonLink to="/projects/new" primary>Add a project</ButtonLink><Button busy={resume.busy} onClick={() => resume.run(() => download("/resume.pdf", `${me.username}-resume.pdf`))}>Export resume</Button></>} />
       <div className="wrap"><Load q={q} rows={8}>{(d) => <Body d={d} />}</Load></div>
     </>
   );

@@ -11,9 +11,12 @@ declare module "express-serve-static-core" {
   interface Request {
     user?: User;
     sessionHash?: string;
+    sessionToken?: string;
   }
 }
 
+/** Preview only (HEADER_SESSIONS): carries the session when a frame blocks every cookie. */
+export const SESSION_HEADER = "x-rk-session";
 const DAY = 86_400_000;
 const SESSION_DAYS = 30;
 export const sha = (v: string) => createHash("sha256").update(v).digest("hex");
@@ -41,21 +44,24 @@ export async function startSession(req: Request, res: Response, userId: string) 
   await db.session.create({ data: { userId, tokenHash: sha(token), expiresAt: new Date(Date.now() + SESSION_DAYS * DAY) } });
   res.cookie("rk_session", token, { ...cookieBase, maxAge: SESSION_DAYS * DAY });
   req.sessionHash = sha(token);
+  req.sessionToken = token;
 }
 export async function endSession(req: Request, res: Response) {
   if (req.sessionHash) await db.session.deleteMany({ where: { tokenHash: req.sessionHash } });
   req.sessionHash = undefined;
+  req.sessionToken = undefined;
   res.clearCookie("rk_session", cookieBase);
 }
 
 export const loadUser: RequestHandler = async (req, _res, next) => {
   req.cookies = parse(req.headers.cookie ?? "");
-  const token = req.cookies.rk_session;
+  const token = (env.HEADER_SESSIONS && req.get(SESSION_HEADER)) || req.cookies.rk_session;
   if (token) {
     const session = await db.session.findUnique({ where: { tokenHash: sha(token) }, include: { user: true } });
     if (session && session.expiresAt > new Date() && !session.user.suspendedAt && !(session.user.isDemo && !env.ENABLE_DEMO)) {
       req.user = session.user;
       req.sessionHash = session.tokenHash;
+      req.sessionToken = token;
     }
   }
   next();
@@ -73,6 +79,8 @@ export function csrfToken(req: Request, res: Response) {
 }
 export const csrfGuard: RequestHandler = (req, res, next) => {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+  // Other sites cannot send a custom header here without CORS approval, which we never give.
+  if (env.HEADER_SESSIONS && req.get(SESSION_HEADER) !== undefined) return next();
   if (!req.cookies.rk_csrf) throw new ApiError(403, "COOKIES", "Your browser is blocking the cookies this site needs to log you in.");
   // Some browsers send "null" for privacy. The signed token still has to match, and other sites cannot read it.
   const origin = req.headers.origin === "null" ? undefined : req.headers.origin;

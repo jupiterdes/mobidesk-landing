@@ -29,6 +29,7 @@ const schema = z.object({
   CLIENT_DIR: z.string().default("../client/dist"),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   EMBED_ORIGINS: z.string().default(""),
+  HEADER_SESSIONS: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
 }).superRefine((e, ctx) => {
   if (e.ENABLE_DEMO && (e.DEMO_PASSWORD?.length ?? 0) < 10)
     ctx.addIssue({ code: "custom", path: ["DEMO_PASSWORD"], message: "Set DEMO_PASSWORD (10+ characters) or ENABLE_DEMO=false" });

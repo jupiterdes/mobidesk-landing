@@ -2,6 +2,7 @@ import request from "supertest";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
+import { env } from "../src/lib/env";
 import { db } from "../src/lib/db";
 import { app, clearMail, guest, idOf, mail, PASSWORD, project, published, staff, student } from "./helpers";
 
@@ -89,6 +90,25 @@ describe("protection", () => {
     const send = (token: string) => c.agent.patch("/api/me/profile").set("x-csrf-token", token).set("origin", "null").send({});
     expect((await send(c.csrf)).body.error?.code).not.toBe("CSRF");
     expect((await send("x".repeat(43))).body.error.code).toBe("CSRF");
+  });
+  it("signs in without cookies only when header sessions are on", async () => {
+    const c = await student();
+    const { email } = c.user;
+    const login = () => request(app).post("/api/auth/login").set("x-rk-session", "").send({ email, password: PASSWORD });
+    expect((await login()).body.error.code).toBe("COOKIES");
+    expect((await request(app).get("/api/auth/me")).body).not.toHaveProperty("session");
+    env.HEADER_SESSIONS = true;
+    try {
+      expect((await request(app).post("/api/auth/login").send({ email, password: PASSWORD })).body.error.code).toBe("COOKIES");
+      const token = (await login()).body.session;
+      const me = () => request(app).get("/api/auth/me").set("x-rk-session", token);
+      expect((await me()).body.user.email).toBe(email);
+      env.HEADER_SESSIONS = false;
+      expect((await me()).body.user).toBeNull();
+      env.HEADER_SESSIONS = true;
+      expect((await request(app).post("/api/auth/logout").set("x-rk-session", token)).body).toMatchObject({ user: null, session: "" });
+      expect((await me()).body.user).toBeNull();
+    } finally { env.HEADER_SESSIONS = false; }
   });
   it("says when the browser sends no cookies", async () => {
     const res = await request(app).post("/api/auth/login").set("x-csrf-token", "x".repeat(43)).send({});

@@ -7,10 +7,23 @@ export class ApiError extends Error {
 }
 export const COOKIES_BLOCKED = "cookies-blocked";
 let csrf = "";
-interface Session { csrf: string; user: Me | null }
+interface Session { csrf: string; user: Me | null; session?: string }
+
+// Set only when the server runs with HEADER_SESSIONS, for previews inside a frame that blocks cookies.
+const KEY = "rk-session";
+let held: string | null = null;
+try { held = sessionStorage.getItem(KEY); } catch { /* Storage is blocked too, so the login lasts until a reload. */ }
+const hold = (token: string) => {
+  held = token;
+  try { sessionStorage.setItem(KEY, token); } catch { /* As above. */ }
+};
+const sessionHeader = (): Record<string, string> => (held === null ? {} : { "x-rk-session": held });
+
 const remember = <T>(data: T) => {
   const token = (data as { csrf?: string } | null)?.csrf;
   if (token) csrf = token;
+  const session = (data as { session?: string } | null)?.session;
+  if (session !== undefined) hold(session);
   return data;
 };
 
@@ -20,7 +33,7 @@ async function call<T>(method: string, path: string, body?: unknown, retry = tru
   try {
     res = await fetch(`/api${path}`, {
       method, credentials: "same-origin",
-      headers: { ...(method !== "GET" && { "x-csrf-token": csrf }), ...(body !== undefined && !form && { "content-type": "application/json" }) },
+      headers: { ...sessionHeader(), ...(method !== "GET" && { "x-csrf-token": csrf }), ...(body !== undefined && !form && { "content-type": "application/json" }) },
       body: form ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -36,6 +49,17 @@ async function call<T>(method: string, path: string, body?: unknown, retry = tru
   }
   if (e?.code === "COOKIES") dispatchEvent(new Event(COOKIES_BLOCKED));
   throw new ApiError(res.status, e?.code ?? "SERVER", e?.message ?? "Something broke on our side. Try again.", e?.fields);
+}
+/** Fetched rather than linked, so it works without cookies and a failure can be shown. */
+export async function download(path: string, name: string) {
+  const res = await fetch(`/api${path}`, { credentials: "same-origin", headers: sessionHeader() }).catch(() => null);
+  if (!res?.ok) throw new ApiError(res?.status ?? 0, "DOWNLOAD", (await res?.json().catch(() => null))?.error?.message ?? "The download failed. Try again.");
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 export const api = {
   get: <T>(path: string) => call<T>("GET", path),

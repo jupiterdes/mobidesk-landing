@@ -16,7 +16,7 @@ export function authRoutes(limits: Limits) {
 
   const session = async (req: Request, res: Response, userId?: string) => {
     const user = userId ? await db.user.findUnique({ where: { id: userId }, include: cardInclude }) : null;
-    return { csrf: csrfToken(req, res), user: user && { ...cardOf(user), email: user.email, role: user.role, isDemo: user.isDemo, onboarded: !!user.onboardedAt } };
+    return { csrf: csrfToken(req, res), ...(env.HEADER_SESSIONS && { session: req.sessionToken ?? "" }), user: user && { ...cardOf(user), email: user.email, role: user.role, isDemo: user.isDemo, onboarded: !!user.onboardedAt } };
   };
   r.get("/me", async (req, res) => void res.json(await session(req, res, req.user?.id)));
 
