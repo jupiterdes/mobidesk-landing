@@ -102,6 +102,12 @@ try {
     await open(user, "/rank"); await see(user, "Mentor-verified projects"); await see(user, "+60");
     await open(user, "/u/asha-nair"); await see(user, "Verified by Administrator"); await see(user, "70 points");
   });
+  await step("send an account to a mentor and get its points", async () => {
+    await open(user, "/accounts"); await user.locator('::-p-aria([name="Connect LeetCode"])').click(); await fill(user, "Username", "asha-codes"); await press(user, "Get a code");
+    await fill(user, "Your contest rating", "1900"); await press(user, "Send to a mentor"); await see(user, "Waiting for a mentor to confirm 1,900");
+    await open(boss, "/mentor"); await see(boss, "LeetCode: asha-codes"); await fill(boss, "Feedback", "The code and rating are there."); await press(boss, "Verify"); await see(boss, "Queue is empty");
+    await open(user, "/accounts"); await see(user, "Connected, 150 points");
+  });
   await step("start a team and enter this week's challenge", async () => {
     await open(user, "/teams"); await press(user, "Start a team");
     await fill(user, "Team name", "Bus Crew"); await fill(user, "What are you building?", "A display for the bus stop itself."); await fill(user, "Your role", "Software"); await fill(user, "Role 1", "Hardware");
@@ -131,7 +137,7 @@ try {
   await step("accessibility and 360px width on every page", async () => {
     const data = (path) => demo.evaluate((x) => fetch(x).then((r) => r.json()), path);
     const ids = { p: (await data("/api/u/sample-tanvi")).highlights[0].id, own: (await data("/api/u/demo")).highlights[0].id, t: (await data("/api/teams")).teams[0].id, c: (await data("/api/challenges")).challenges.at(-1).id };
-    for (const path of ["/", "/dashboard", "/rank", "/settings", "/u/demo", "/u/sample-tanvi", `/p/${ids.p}`, `/p/${ids.own}`, `/p/${ids.own}/edit`, "/projects/new", "/leaderboard/developers", "/leaderboard/designers", "/teams", `/teams/${ids.t}`, "/challenges", `/challenges/${ids.c}`, "/recruiters", "/credits", "/nowhere"]) await audit(demo, path);
+    for (const path of ["/", "/dashboard", "/accounts", "/rank", "/settings", "/u/demo", "/u/sample-tanvi", `/p/${ids.p}`, `/p/${ids.own}`, `/p/${ids.own}/edit`, "/projects/new", "/leaderboard/developers", "/leaderboard/designers", "/teams", `/teams/${ids.t}`, "/challenges", `/challenges/${ids.c}`, "/recruiters", "/credits", "/nowhere"]) await audit(demo, path);
     for (const path of ["/mentor", "/admin"]) await audit(boss, path);
     for (const path of ["/", "/leaderboard/developers?sample=1", "/login", "/signup", "/forgot", "/reset?token=x", "/verify", "/recruiters/confirm"]) await audit(user, path);
   });

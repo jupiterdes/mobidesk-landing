@@ -4,6 +4,8 @@ import { audit, requireRole } from "../lib/auth";
 import { db } from "../lib/db";
 import { ApiError, body, conflict, notFound, pageOf, param, queryText } from "../lib/http";
 import { sendMailQuietly } from "../lib/mail";
+import { platformById } from "../../../shared/platforms";
+import { assertFree, saveAccount } from "../lib/platforms";
 import { projectMemberIds, recomputeAll, recomputeScore } from "../lib/score";
 import { cardInclude, cardOf } from "../lib/view";
 
@@ -20,10 +22,11 @@ export function mentorRoutes() {
     ]);
     const view = (v: (typeof pending)[number]) => ({
       id: v.id, kind: v.kind, status: v.status, note: v.note, score: v.score, feedback: v.feedback, createdAt: v.createdAt, decidedAt: v.decidedAt, reviewer: v.reviewer?.name ?? null, user: cardOf(v.user),
-      title: v.project?.title ?? v.achievement?.title ?? "Portfolio", portfolioUrl: v.portfolioUrl,
+      title: v.project?.title ?? v.achievement?.title ?? (v.provider ? `${platformById(v.provider)!.name}: ${v.handle}` : "Portfolio"),
+      account: v.provider && { provider: v.provider, handle: v.handle!, url: platformById(v.provider)!.url(v.handle!), claim: v.claim!, code: v.code! }, portfolioUrl: v.portfolioUrl,
       project: v.project && { id: v.project.id, summary: v.project.summary, role: v.project.role, liveUrl: v.project.liveUrl, repoUrl: v.project.repoUrl, prototypeUrl: v.project.prototypeUrl },
       achievement: v.achievement && { issuer: v.achievement.issuer, date: v.achievement.date, evidenceUrl: v.achievement.evidenceUrl, description: v.achievement.description },
-      revocable: v.status === "APPROVED" && (!!v.project?.verifiedAt || !!v.achievement?.verifiedAt || v.kind === "PORTFOLIO"),
+      revocable: v.status === "APPROVED" && (!!v.project?.verifiedAt || !!v.achievement?.verifiedAt || v.kind === "PORTFOLIO" || v.kind === "ACCOUNT"),
     });
     res.json({ pending: pending.map(view), decided: decided.map(view) });
   });
@@ -35,16 +38,20 @@ export function mentorRoutes() {
     if (!v) throw notFound("That review");
     if (v.userId === req.user!.id || v.project?.members.some((m) => m.userId === req.user!.id)) throw conflict("You cannot review your own work.");
     if (v.kind === "PORTFOLIO" && approve && score === null) throw new ApiError(400, "INVALID", "Check the highlighted fields.", { score: "Give a score from 0 to 100" });
+    if (v.kind === "PORTFOLIO" && (score ?? 0) > 100) throw new ApiError(400, "INVALID", "Check the highlighted fields.", { score: "Give a score from 0 to 100" });
+    if (v.kind === "ACCOUNT" && approve && score === null) throw new ApiError(400, "INVALID", "Check the highlighted fields.", { score: "Enter the number you see on the profile" });
+    if (v.kind === "ACCOUNT" && approve) await assertFree(v.userId, v.provider!, v.handle!.toLowerCase());
     const now = new Date();
     const stamp = { verifiedAt: now, verifiedById: req.user!.id };
     await db.$transaction(async (tx) => {
-      const { count } = await tx.review.updateMany({ where: { id: v.id, status: "PENDING" }, data: { status: approve ? "APPROVED" : "REJECTED", score: v.kind === "PORTFOLIO" ? score : null, feedback, reviewerId: req.user!.id, decidedAt: now } });
+      const { count } = await tx.review.updateMany({ where: { id: v.id, status: "PENDING" }, data: { status: approve ? "APPROVED" : "REJECTED", score: v.kind === "PORTFOLIO" || (v.kind === "ACCOUNT" && approve) ? score : null, feedback, reviewerId: req.user!.id, decidedAt: now } });
       if (!count) throw conflict("Another mentor already decided this.");
       if (approve && v.projectId) await tx.project.update({ where: { id: v.projectId }, data: stamp });
       if (approve && v.achievementId) await tx.achievement.update({ where: { id: v.achievementId }, data: stamp });
     });
+    if (approve && v.kind === "ACCOUNT") await saveAccount(v.userId, v.provider!, { externalId: v.handle!.toLowerCase(), handle: v.handle!, value: score! }, req.user!.name);
     await recomputeAll(await affected(v));
-    const title = v.project?.title ?? v.achievement?.title ?? v.portfolioUrl ?? "your portfolio";
+    const title = v.project?.title ?? v.achievement?.title ?? (v.provider && `${platformById(v.provider)!.name}: ${v.handle}`) ?? v.portfolioUrl ?? "your portfolio";
     await audit(req.user!.id, approve ? "review.approve" : "review.reject", v.id, title);
     sendMailQuietly({ to: v.user.email, subject: approve ? "Your work was verified" : "A mentor asked for changes", lines: [`${req.user!.name} reviewed "${title}".`, feedback], action: { label: "Open your dashboard", path: "/dashboard" } });
     res.json({ ok: true });
@@ -58,6 +65,7 @@ export function mentorRoutes() {
       ...(v.projectId ? [db.project.update({ where: { id: v.projectId }, data: clear })] : []),
       ...(v.achievementId ? [db.achievement.update({ where: { id: v.achievementId }, data: clear })] : []),
     ]);
+    if (v.kind === "ACCOUNT") await db.connectedAccount.deleteMany({ where: { userId: v.userId, provider: v.provider!, externalId: v.handle!.toLowerCase() } });
     await recomputeAll(await affected(v));
     await audit(req.user!.id, "review.revoke", v.id);
     res.json({ ok: true });

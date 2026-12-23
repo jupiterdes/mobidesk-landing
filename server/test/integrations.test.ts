@@ -16,7 +16,7 @@ describe("connected accounts", () => {
   it("connects GitHub with a one-time state and revokes the token", async () => {
     const c = await student();
     const connect = async (who: typeof c, code: string) => {
-      const url = new URL((await who.post("/connect/github/start")).body.url);
+      const url = new URL((await who.post("/connect/github/oauth")).body.url);
       expect(url.searchParams.has("scope")).toBe(false);
       const path = `/connect/github/callback?state=${url.searchParams.get("state")}&code=${code}`;
       return { path, to: (await who.get(path)).headers.location };
@@ -26,7 +26,7 @@ describe("connected accounts", () => {
     expect(ok.to).toContain("github=connected");
     expect(upstream.revoked).toBe(1);
     expect((await c.get(ok.path)).headers.location).toContain("github=expired");
-    expect((await c.get("/me/score")).body.score).toBe(24);
+    expect((await c.get("/me/score")).body.score).toBe(21);
     expect(JSON.stringify(await db.connectedAccount.findMany())).not.toContain("tok");
     expect((await connect(await student(), "good")).to).toContain("github=taken");
     await c.del("/connect/github");
@@ -39,10 +39,59 @@ describe("connected accounts", () => {
     expect((await c.post("/connect/codeforces/confirm")).status).toBe(409);
     upstream.cfOrganization = `My college ${code}`;
     expect((await c.post("/connect/codeforces/confirm")).status).toBe(200);
-    expect((await c.get("/me/score")).body.score).toBe(100);
+    expect((await c.get("/me/score")).body.score).toBe(110);
     upstream.rating = 1800;
     await c.post("/connect/codeforces/refresh");
-    expect((await c.get("/me/score")).body.score).toBe(120);
+    expect((await c.get("/me/score")).body.score).toBe(160);
+  });
+  it("reads Codewars, Stack Overflow and DEV, and adds every account up", async () => {
+    const c = await student();
+    let sum = 0;
+    for (const [id, handle, points] of [["codewars", "Kata", 80], ["stackoverflow", "42", 60], ["dev", "writer", 70]] as const) {
+      const { code } = (await c.post(`/connect/${id}/start`, { handle })).body;
+      upstream.proof = "";
+      expect((await c.post(`/connect/${id}/confirm`)).status).toBe(409);
+      upstream.proof = `hello ${code}`;
+      expect((await c.post(`/connect/${id}/confirm`)).body).toEqual({ pending: false });
+      expect((await c.get("/me/score")).body.score).toBe(sum += points);
+    }
+    const profile = (await request(app).get(`/api/u/${c.username}`)).body;
+    expect(profile.accounts.map((a: any) => a.provider)).toEqual(["codewars", "dev", "stackoverflow"]);
+    expect(profile.badges.find((b: any) => b.id === "docked")).toMatchObject({ count: 3, level: 2 });
+    await c.patch("/me/privacy", { showAccounts: false });
+    const hidden = (await request(app).get(`/api/u/${c.username}`)).body;
+    expect(hidden.accounts).toEqual([]);
+    expect(hidden.badges.some((b: any) => b.id === "docked")).toBe(false);
+    expect((await request(app).get("/api/leaderboard/developers?platform=codewars")).body.rows.some((r: any) => r.username === c.username)).toBe(false);
+  });
+  it("needs a mentor for platforms without an official API, and keeps the mentor's number", async () => {
+    const c = await student(), rival = await student();
+    const m = await staff("MENTOR");
+    expect((await c.post("/connect/behance/start", { handle: "me" })).status).toBe(409);
+    expect((await c.post("/connect/myspace/start", { handle: "me" })).status).toBe(404);
+    const send = async (who: typeof c, value?: number) => { const { code } = (await who.post("/connect/leetcode/start", { handle: "Solver" })).body; return { code, res: await who.post("/connect/leetcode/confirm", value === undefined ? {} : { value }) }; };
+    expect((await send(c)).res.body.error.fields.value).toBeTruthy();
+    const { code, res } = await send(c, 2400);
+    expect(res.body).toEqual({ pending: true });
+    await send(rival, 2400);
+    expect((await c.get("/me/score")).body.score).toBe(0);
+    const queue = (await m.get("/mentor/queue")).body.pending.filter((r: any) => r.kind === "ACCOUNT");
+    const item = queue.find((r: any) => r.user.username === c.username);
+    expect(item.account).toMatchObject({ provider: "leetcode", handle: "Solver", claim: 2400, code });
+    expect((await m.post(`/mentor/reviews/${item.id}`, { approve: true, score: null, feedback: "Looks fine" })).status).toBe(400);
+    expect((await m.post(`/mentor/reviews/${item.id}`, { approve: true, score: 1900, feedback: "The profile shows 1900." })).status).toBe(200);
+    expect((await c.get("/me/score")).body.score).toBe(150);
+    const other = queue.find((r: any) => r.user.username === rival.username);
+    expect((await m.post(`/mentor/reviews/${other.id}`, { approve: true, score: 1900, feedback: "Same handle" })).status).toBe(409);
+    const board = (await request(app).get(`/api/leaderboard/developers?platform=leetcode&q=${encodeURIComponent(c.user.name)}`)).body;
+    expect(board.rows).toHaveLength(1);
+    expect(board.rows[0]).toMatchObject({ username: c.username, rank: 1, accounts: [{ provider: "leetcode", value: 1900, points: 150 }] });
+    // A number checked by a person has to be checked again each season.
+    await db.connectedAccount.updateMany({ where: { user: { username: c.username } }, data: { refreshedAt: new Date("2020-01-01") } });
+    expect((await c.get("/me/accounts")).body.accounts[0].current).toBe(false);
+    expect((await request(app).get("/api/leaderboard/developers?platform=leetcode")).body.rows).toEqual([]);
+    expect((await m.post(`/mentor/reviews/${item.id}/revoke`)).status).toBe(200);
+    expect((await c.get("/me/accounts")).body.accounts).toEqual([]);
   });
 });
 
@@ -100,7 +149,7 @@ describe("demo account", () => {
       ["password", d.post("/auth/password", { current: env.DEMO_PASSWORD, password: "another password" })],
       ["email", d.post("/auth/email", { email: "x@y.test", password: env.DEMO_PASSWORD })],
       ["delete", d.post("/auth/delete", { password: env.DEMO_PASSWORD })],
-      ["github", d.post("/connect/github/start")],
+      ["github", d.post("/connect/github/oauth")],
       ["codeforces", d.post("/connect/codeforces/start", { handle: "coder" })],
       ["disconnect", d.del("/connect/github")],
       ["upload", d.post("/me/uploads")],

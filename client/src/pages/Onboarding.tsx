@@ -20,11 +20,11 @@ export default function Onboarding() {
     <>
       <PageHead title="Set up your profile">Hello {me.name}. You can change all of this later in settings.</PageHead>
       <form {...f.form} className="wrap"><div className="grid max-w-[760px] gap-10">
-        <fieldset className="border-t border-line pt-6"><legend className="sr-only">Track</legend><p className="head mb-4 text-4xl">What do you make?</p>
+        <fieldset className="border-t border-line pt-6"><legend className="sr-only">Track</legend><p className="head mb-4 text-xl">What do you make?</p>
           <div className="grid gap-3 sm:grid-cols-2">{([["DEVELOPER", "Developer", "You publish projects with code or a live demo."], ["DESIGNER", "Designer", "You publish case studies with a problem and a process."]] as const).map(([k, t, d]) => (
-            <label key={k} className="cut grid grid-cols-[auto_1fr] gap-x-4 border-l-4 border-line bg-panel p-5 has-checked:border-red"><input type="radio" name="track" className="mt-1 size-5" checked={v.track === k} onChange={() => f.set("track", k)} /><span><span className="head block text-4xl">{t}</span><span className="text-grey">{d}</span></span></label>
+            <label key={k} className="rounded-lg grid grid-cols-[auto_1fr] gap-x-4 text-dust p-5 has-checked:border-sun"><input type="radio" name="track" className="mt-1 size-5" checked={v.track === k} onChange={() => f.set("track", k)} /><span><span className="head block text-xl">{t}</span><span className="text-dust">{d}</span></span></label>
           ))}</div>
-          <p className="mt-3 text-grey">You are ranked against others in the same track.</p>
+          <p className="mt-3 text-dust">You are ranked against others in the same track.</p>
         </fieldset>
         <div className="grid gap-5 border-t border-line pt-6 sm:grid-cols-2">
           <Field label="Username" hint="Your profile address: /u/username" error={f.error("username")}><Input autoCapitalize="none" autoComplete="username" value={v.username} onChange={(e) => f.set("username", e.target.value)} /></Field>

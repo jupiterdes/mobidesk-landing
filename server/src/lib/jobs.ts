@@ -1,6 +1,7 @@
 import { BRIEFS } from "../../../shared/briefs";
 import { db } from "./db";
 import { ensureDemo } from "./demo";
+import { refreshAccounts } from "./platforms";
 import { recomputeScore } from "./score";
 import { closeSeasons, currentSeason } from "./season";
 
@@ -37,7 +38,7 @@ export function startJobs() {
   const run = async () => {
     if (busy) return;
     busy = true;
-    await runJobs().catch((e) => console.error("Scheduled jobs failed:", e));
+    await runJobs().then(() => refreshAccounts()).catch((e) => console.error("Scheduled jobs failed:", e));
     busy = false;
   };
   void run();

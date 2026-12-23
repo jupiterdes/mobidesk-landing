@@ -15,7 +15,7 @@ function AchievementForm({ item, onClose }: { item: Achievement | null; onClose:
   });
   return (
     <form {...f.form} className="grid gap-5">
-      {item?.verified && <p className="border-l-4 border-red bg-panel px-4 py-3">Saving changes removes the verification, because a mentor approved the current wording.</p>}
+      {item?.verified && <p className="rounded-md bg-panel px-4 py-3">Saving changes removes the verification, because a mentor approved the current wording.</p>}
       <Field label="Title" error={f.error("title")}><Input value={f.values.title} onChange={(e) => f.set("title", e.target.value)} /></Field>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Given by" error={f.error("issuer")}><Input value={f.values.issuer} onChange={(e) => f.set("issuer", e.target.value)} /></Field>
@@ -54,7 +54,7 @@ export function UploadButton({ label, avatar, disabled, onDone }: { label: strin
     try { onDone(await api.post<Upload>(`/me/uploads${avatar ? "?use=avatar" : ""}`, data)); } catch (e) { toast((e as Error).message, false); } finally { setBusy(false); }
   };
   return (
-    <label className={`btn btn-small w-fit has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-bone ${disabled || busy ? "pointer-events-none text-grey" : ""}`}>
+    <label className={`btn btn-small w-fit has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-star ${disabled || busy ? "pointer-events-none text-dust" : ""}`}>
       {busy ? "Uploading..." : label}
       <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={disabled || busy} onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
     </label>

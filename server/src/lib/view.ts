@@ -1,7 +1,10 @@
-import type { Prisma, User } from "../generated/client";
-import type { Section } from "../../../shared/schemas";
+import type { Prisma, Season, User } from "../generated/client";
+import { DEFAULT_SECTIONS, type Section } from "../../../shared/schemas";
+import { platformById, platformPoints } from "../../../shared/platforms";
 import { tierFor } from "../../../shared/ranks";
+import { badgesFor } from "./badges";
 import { db } from "./db";
+import { accountCounts } from "./score";
 import { boardEntry, currentSeason } from "./season";
 
 export const cardInclude = { avatar: true, college: true } satisfies Prisma.UserInclude;
@@ -40,7 +43,11 @@ export type ProjectView = ReturnType<typeof projectView>;
 
 export const isVisible = (u: User, viewerId?: string) =>
   u.id === viewerId || (u.visibility === "PUBLIC" && !!u.onboardedAt && !u.suspendedAt);
-export const sectionsOf = (u: User) => u.sections as unknown as Section[];
+/** Sections added after someone saved their order go last. */
+export const sectionsOf = (u: User): Section[] => {
+  const saved = u.sections as unknown as Section[];
+  return [...saved, ...DEFAULT_SECTIONS.filter((d) => !saved.some((s) => s.id === d.id))];
+};
 export const showsSection = (u: User, id: Section["id"]) => sectionsOf(u).find((s) => s.id === id)?.visible ?? false;
 
 export async function standing(u: User) {
@@ -100,17 +107,23 @@ export async function buildProfile(username: string, viewer?: User) {
       : [],
     projects: can("projects") ? projects : [],
     seasons: can("seasons") ? u.seasonScores.map((s) => ({ name: s.season.name, score: s.score, tier: tierFor(s.score), rank: s.finalRank, total: s.finalTotal, track: s.track })) : [],
-    accounts: can("accounts") && (isOwner || u.showAccounts) ? u.accounts.map(accountView) : [],
+    accounts: can("accounts") && (isOwner || u.showAccounts) ? accountsView(u.accounts, await currentSeason()) : [],
+    badges: can("badges") ? await badgesFor(u.id, isOwner || (u.showAccounts && showsSection(u, "accounts"))) : [],
     viewer: { isOwner, canEndorse: shared.length > 0, sharedProject: shared[0]?.title ?? null },
   };
 }
 export type Profile = NonNullable<Awaited<ReturnType<typeof buildProfile>>>;
 
-export const accountView = (a: Prisma.ConnectedAccountGetPayload<object>) => {
-  const d = a.data as { sample?: boolean; rating?: number; maxRating?: number; rank?: string; repos?: unknown[] };
+export const accountView = (a: Prisma.ConnectedAccountGetPayload<object>, season?: Season) => {
+  const d = a.data as { sample?: boolean; label?: string };
+  const p = platformById(a.provider)!;
   return {
-    provider: a.provider, handle: a.handle, connectedAt: a.connectedAt, refreshedAt: a.refreshedAt, rating: d.rating ?? null, maxRating: d.maxRating ?? null, rank: d.rank ?? null, repos: d.repos?.length ?? null,
+    provider: a.provider, handle: d.label ?? a.handle, value: a.value, points: platformPoints(p, a.value), checkedBy: a.checkedBy, connectedAt: a.connectedAt, refreshedAt: a.refreshedAt,
+    /** False once a mentor's check is from an earlier season. */
+    current: !season || accountCounts(a, season),
     // Sample handles are invented, so linking them could point at a stranger.
-    url: d.sample ? null : a.provider === "GITHUB" ? `https://github.com/${a.handle}` : `https://codeforces.com/profile/${a.handle}`,
+    url: d.sample ? null : p.url(a.handle),
   };
 };
+export const accountsView = (list: Prisma.ConnectedAccountGetPayload<object>[], season: Season) =>
+  list.filter((a) => platformById(a.provider)).map((a) => accountView(a, season)).sort((a, b) => Number(b.current) - Number(a.current) || b.points - a.points);

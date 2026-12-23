@@ -11,14 +11,14 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
   useTitle(title);
   return (
     <div className="wrap grid gap-10 pt-10 md:grid-cols-12 md:pt-16">
-      <div className="md:col-span-7 lg:col-span-6"><h1 className="mb-8 text-[clamp(3.5rem,10vw,7.5rem)]">{title}</h1><div className="max-w-[30rem]">{children}</div></div>
+      <div className="md:col-span-7 lg:col-span-6"><h1 className="mb-8 text-3xl md:text-4xl">{title}</h1><div className="max-w-[30rem]">{children}</div></div>
       <ol aria-hidden className="hidden flex-col items-end justify-end gap-4 self-end md:col-span-5 md:flex lg:col-span-6">
-        {[...TIERS].reverse().map((t, i) => <li key={t.id} className="flex items-center gap-4 border-b border-line pb-4" style={{ width: `${100 - i * 11}%` }}><Emblem tier={t} size={44} /><span className="head translate-y-1 text-3xl">{t.name}</span></li>)}
+        {[...TIERS].reverse().map((t, i) => <li key={t.id} className="flex items-center gap-4 border-b border-line pb-4" style={{ width: `${100 - i * 11}%` }}><Emblem tier={t} size={44} /><span className="head text-lg">{t.name}</span></li>)}
       </ol>
     </div>
   );
 }
-const NoMail = () => (useConfig()?.features.email === false ? <p className="mb-6 border-l-4 border-red bg-panel px-4 py-3">This server has no email service yet, so confirmation and reset links cannot reach your inbox. The site administrator can find them in the server's mail folder.</p> : null);
+const NoMail = () => (useConfig()?.features.email === false ? <p className="mb-6 rounded-md bg-panel px-4 py-3">This server has no email service yet, so confirmation and reset links cannot reach your inbox. The site administrator can find them in the server's mail folder.</p> : null);
 const safeNext = (v: string | null) => (v && /^\/(?![/\\])/.test(v) ? v : "/dashboard");
 
 export function Login() {
@@ -43,7 +43,7 @@ export function Login() {
       </form>
       {config?.features.demo && (
         <div className="mt-10 border-t border-line pt-6">
-          <p className="mb-4 text-grey">Look around a filled account first. It uses sample data and needs no registration.</p>
+          <p className="mb-4 text-dust">Look around a filled account first. It uses sample data and needs no registration.</p>
           <Button busy={busy} onClick={() => run(async () => { signIn(await api.post<Session>("/auth/demo")); go("/dashboard"); })}>Try demo</Button>
         </div>
       )}

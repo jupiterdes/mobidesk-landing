@@ -1,5 +1,6 @@
 import type { Prisma, Track } from "../generated/client";
 import { DEFAULT_SECTIONS } from "../../../shared/schemas";
+import { platformById } from "../../../shared/platforms";
 import { hashPassword } from "./auth";
 import { db } from "./db";
 import { env } from "./env";
@@ -16,12 +17,12 @@ const COLLEGES = ["Sahyadri Institute of Technology", "Deccan College of Design"
 interface Work { title: string; summary: string; tools: string[]; verified?: boolean; with?: string[]; about?: string; outcome?: string }
 interface Person {
   u: string; name: string; track: Track; college: number; batch: number; headline: string; skills: [string, number][];
-  work: Work[]; awards: [title: string, issuer: string, verified: boolean][]; cf?: number; repos?: number; portfolio?: number; last: number; hire?: boolean; banner: string;
+  work: Work[]; awards: [title: string, issuer: string, verified: boolean][]; accounts: Record<string, number>; portfolio?: number; last: number; hire?: boolean; banner: string;
 }
 const D = "DEVELOPER" as const;
 const G = "DESIGNER" as const;
 const PEOPLE: Person[] = [
-  { u: "demo", name: "Ira Deshmukh", track: D, college: 0, batch: 2027, headline: "Full-stack developer who likes boring, reliable systems", banner: "slabs", last: 235, cf: 1412, repos: 6, hire: true,
+  { u: "demo", name: "Ira Deshmukh", track: D, college: 0, batch: 2027, headline: "Full-stack developer who likes boring, reliable systems", banner: "saturn", accounts: { github: 142, codeforces: 1412, leetcode: 1786, kaggle: 1, codewars: 1240, stackoverflow: 310 }, last: 235, hire: true,
     skills: [["TypeScript", 86], ["React", 82], ["Node.js", 78], ["PostgreSQL", 71], ["Docker", 54], ["Figma", 38]],
     work: [
       { title: "Mess Meter", summary: "Shows how full each hostel mess is, using turnstile counts that already existed.", tools: ["TypeScript", "React", "PostgreSQL"], verified: true, with: ["sample-tanvi", "sample-kabir"],
@@ -32,36 +33,36 @@ const PEOPLE: Person[] = [
         about: "It groups commits by the files they touch, then writes one line per group. No server is involved: it runs in the repository and prints Markdown.", outcome: "Three classmates use it for their weekly project reports." },
     ],
     awards: [["Winner, Campus Systems Hackathon", "Sahyadri Institute of Technology", true], ["Finalist, Open Data Sprint", "Panchganga University", false]] },
-  { u: "sample-kabir", name: "Kabir Joshi", track: D, college: 0, batch: 2026, headline: "Backend and distributed systems", banner: "bars", last: 610, cf: 1890, repos: 9, hire: true, skills: [["Go", 91], ["PostgreSQL", 84], ["Kubernetes", 73]],
+  { u: "sample-kabir", name: "Kabir Joshi", track: D, college: 0, batch: 2026, headline: "Backend and distributed systems", banner: "orbits", accounts: { codeforces: 1890, github: 385, codechef: 2110, leetcode: 2175, atcoder: 1340 }, last: 610, hire: true, skills: [["Go", 91], ["PostgreSQL", 84], ["Kubernetes", 73]],
     work: [{ title: "Tiny Raft", summary: "A readable consensus library with a visual log of every election.", tools: ["Go"], verified: true }, { title: "Hostel Mesh", summary: "Offline messaging between hostel blocks when the uplink fails.", tools: ["Go", "SQLite"], verified: true }, { title: "Queue Post", summary: "A job queue that fits in one PostgreSQL table.", tools: ["Go", "PostgreSQL"], verified: true }],
     awards: [["Regional finalist, team programming", "Inter-college Programming League", true], ["First place, Systems Track", "Sahyadri Institute of Technology", true]] },
-  { u: "sample-meher", name: "Meher Irani", track: D, college: 2, batch: 2026, headline: "Compilers, parsers and developer tools", banner: "chevrons", last: 520, cf: 1730, repos: 10, hire: true, skills: [["Rust", 90], ["C++", 83], ["WebAssembly", 70]],
+  { u: "sample-meher", name: "Meher Irani", track: D, college: 2, batch: 2026, headline: "Compilers, parsers and developer tools", banner: "comet", accounts: { codeforces: 1730, github: 612, atcoder: 1655, codewars: 9200, stackoverflow: 2140 }, last: 520, hire: true, skills: [["Rust", 90], ["C++", 83], ["WebAssembly", 70]],
     work: [{ title: "Lekha", summary: "A small typed language that compiles to WebAssembly.", tools: ["Rust", "WebAssembly"], verified: true }, { title: "Regex Rail", summary: "Draws railroad diagrams for regular expressions as you type.", tools: ["Rust", "TypeScript"], verified: true }], awards: [["Best Technical Project", "Panchganga University", true]] },
-  { u: "sample-rohan", name: "Rohan Pawar", track: D, college: 0, batch: 2027, headline: "Mobile apps that work offline", banner: "split", last: 300, cf: 1350, repos: 5, skills: [["Kotlin", 80], ["Flutter", 74], ["Firebase", 66]],
+  { u: "sample-rohan", name: "Rohan Pawar", track: D, college: 0, batch: 2027, headline: "Mobile apps that work offline", banner: "eclipse", accounts: { github: 88, codechef: 1620, codeforces: 1350, dev: 140 }, last: 300, skills: [["Kotlin", 80], ["Flutter", 74], ["Firebase", 66]],
     work: [{ title: "Bus Bell", summary: "Rings when the campus bus is two stops away.", tools: ["Kotlin"], verified: true }], awards: [["Second place, App Sprint", "Konkan School of Computing", true]] },
-  { u: "sample-aditi", name: "Aditi Rao", track: D, college: 3, batch: 2027, headline: "Machine learning for small devices", banner: "facets", last: 190, cf: 1580, repos: 4, hire: true, skills: [["Python", 88], ["PyTorch", 76], ["Embedded C", 61]],
+  { u: "sample-aditi", name: "Aditi Rao", track: D, college: 3, batch: 2027, headline: "Machine learning for small devices", banner: "moons", accounts: { kaggle: 3, github: 96, huggingface: 184, codeforces: 1580, leetcode: 1840 }, last: 190, hire: true, skills: [["Python", 88], ["PyTorch", 76], ["Embedded C", 61]],
     work: [{ title: "Leaf Check", summary: "Spots three common crop diseases on a cheap phone, without a connection.", tools: ["Python", "PyTorch"], verified: true }], awards: [["Research poster award", "Konkan School of Computing", true]] },
-  { u: "sample-farhan", name: "Farhan Shaikh", track: D, college: 2, batch: 2028, headline: "Web performance and accessibility", banner: "blueprint", last: 60, repos: 7, skills: [["JavaScript", 79], ["React", 72], ["Accessibility", 77]],
+  { u: "sample-farhan", name: "Farhan Shaikh", track: D, college: 2, batch: 2028, headline: "Web performance and accessibility", banner: "constellation", accounts: { github: 264, dev: 890, stackoverflow: 640, codewars: 2100 }, last: 60, skills: [["JavaScript", 79], ["React", 72], ["Accessibility", 77]],
     work: [{ title: "Tab Order", summary: "A browser extension that draws the keyboard path through any page.", tools: ["JavaScript"], verified: true }], awards: [] },
-  { u: "sample-sneha", name: "Sneha Patil", track: D, college: 1, batch: 2026, headline: "Data pipelines and dashboards", banner: "bars", last: 280, cf: 1210, repos: 3, skills: [["Python", 81], ["SQL", 85], ["Airflow", 58]],
+  { u: "sample-sneha", name: "Sneha Patil", track: D, college: 1, batch: 2026, headline: "Data pipelines and dashboards", banner: "orbits", accounts: { kaggle: 2, hackerrank: 26, leetcode: 1610, github: 45 }, last: 280, skills: [["Python", 81], ["SQL", 85], ["Airflow", 58]],
     work: [{ title: "Rain Record", summary: "Cleans and charts forty years of district rainfall data.", tools: ["Python", "PostgreSQL"], verified: true }], awards: [["Data challenge finalist", "Deccan College of Design", false]] },
-  { u: "sample-vikram", name: "Vikram Naik", track: D, college: 3, batch: 2027, headline: "Security and reverse engineering", banner: "split", last: 140, cf: 1490, skills: [["Python", 70], ["C", 78], ["Networking", 74]],
+  { u: "sample-vikram", name: "Vikram Naik", track: D, college: 3, batch: 2027, headline: "Security and reverse engineering", banner: "eclipse", accounts: { codeforces: 1490, hackerrank: 18, github: 60 }, last: 140, skills: [["Python", 70], ["C", 78], ["Networking", 74]],
     work: [{ title: "Pocket CTF", summary: "A capture-the-flag server a club can run from one laptop.", tools: ["Python", "Docker"] }], awards: [["Third place, Capture the Flag", "Konkan School of Computing", true]] },
-  { u: "sample-nisha", name: "Nisha Kale", track: D, college: 0, batch: 2028, headline: "Game development and graphics", banner: "facets", last: 30, repos: 4, skills: [["C#", 68], ["Unity", 71], ["GLSL", 49]],
+  { u: "sample-nisha", name: "Nisha Kale", track: D, college: 0, batch: 2028, headline: "Game development and graphics", banner: "moons", accounts: { github: 52, geeksforgeeks: 640 }, last: 30, skills: [["C#", 68], ["Unity", 71], ["GLSL", 49]],
     work: [{ title: "Tide Runner", summary: "A one-button platformer whose level floods to the beat.", tools: ["C#", "Unity"] }], awards: [] },
-  { u: "sample-omkar", name: "Omkar Bhosale", track: D, college: 2, batch: 2029, headline: "First-year, learning in public", banner: "slabs", last: 0, repos: 3, skills: [["Python", 52], ["Git", 60]],
+  { u: "sample-omkar", name: "Omkar Bhosale", track: D, college: 2, batch: 2029, headline: "First-year, learning in public", banner: "saturn", accounts: { github: 15, geeksforgeeks: 410, hackerrank: 9 }, last: 0, skills: [["Python", 52], ["Git", 60]],
     work: [{ title: "Marks to Grade", summary: "Works out the grade needed in finals to keep a target average.", tools: ["Python"] }], awards: [] },
-  { u: "sample-tanvi", name: "Tanvi Gokhale", track: G, college: 1, batch: 2026, headline: "Product designer for public services", banner: "facets", last: 420, portfolio: 92, hire: true, skills: [["Figma", 93], ["User research", 88], ["Prototyping", 84]],
+  { u: "sample-tanvi", name: "Tanvi Gokhale", track: G, college: 1, batch: 2026, headline: "Product designer for public services", banner: "moons", accounts: { behance: 1420, dribbble: 610, dev: 210 }, last: 420, portfolio: 92, hire: true, skills: [["Figma", 93], ["User research", 88], ["Prototyping", 84]],
     work: [{ title: "Results Day", summary: "Redesigned the exam results page so students know what to do next.", tools: ["Figma", "User research"], verified: true }, { title: "Clinic Queue", summary: "A waiting-room display that lowered the number of questions at the desk.", tools: ["Figma"], verified: true }], awards: [["Student Design Award", "Deccan College of Design", true]] },
-  { u: "sample-leo", name: "Leo Fernandes", track: G, college: 1, batch: 2027, headline: "Interaction and motion", banner: "chevrons", last: 350, portfolio: 84, hire: true, skills: [["Motion design", 87], ["Figma", 82], ["After Effects", 75]],
+  { u: "sample-leo", name: "Leo Fernandes", track: G, college: 1, batch: 2027, headline: "Interaction and motion", banner: "comet", accounts: { dribbble: 2300, behance: 340, github: 24 }, last: 350, portfolio: 84, hire: true, skills: [["Motion design", 87], ["Figma", 82], ["After Effects", 75]],
     work: [{ title: "Bus or Walk", summary: "One glance tells you whether to wait or start walking.", tools: ["Figma", "Motion design"], verified: true }], awards: [["Best Interaction", "Panchganga University", true]] },
-  { u: "sample-zoya", name: "Zoya Khan", track: G, college: 2, batch: 2027, headline: "Type, print and identity", banner: "split", last: 330, portfolio: 78, skills: [["Typography", 90], ["Illustrator", 85], ["Branding", 79]],
+  { u: "sample-zoya", name: "Zoya Khan", track: G, college: 2, batch: 2027, headline: "Type, print and identity", banner: "eclipse", accounts: { behance: 880 }, last: 330, portfolio: 78, skills: [["Typography", 90], ["Illustrator", 85], ["Branding", 79]],
     work: [{ title: "Ghat Type", summary: "Wayfinding for a hill campus where every path is a staircase.", tools: ["Illustrator", "Typography"], verified: true }], awards: [] },
-  { u: "sample-arnav", name: "Arnav Mehta", track: G, college: 0, batch: 2028, headline: "Interfaces for tools and dashboards", banner: "blueprint", last: 90, portfolio: 69, skills: [["Figma", 76], ["Design systems", 71], ["CSS", 64]],
+  { u: "sample-arnav", name: "Arnav Mehta", track: G, college: 0, batch: 2028, headline: "Interfaces for tools and dashboards", banner: "constellation", accounts: { dribbble: 120, github: 70 }, last: 90, portfolio: 69, skills: [["Figma", 76], ["Design systems", 71], ["CSS", 64]],
     work: [{ title: "Equipment Booking", summary: "Shows free time first, so two teams cannot pick the same slot.", tools: ["Figma", "Design systems"] }], awards: [["Runner-up, Design Sprint", "Sahyadri Institute of Technology", true]] },
-  { u: "sample-priya", name: "Priya Sawant", track: G, college: 3, batch: 2026, headline: "Service design and research", banner: "bars", last: 150, portfolio: 74, hire: true, skills: [["User research", 86], ["Service design", 80], ["Miro", 70]],
+  { u: "sample-priya", name: "Priya Sawant", track: G, college: 3, batch: 2026, headline: "Service design and research", banner: "orbits", accounts: { behance: 190, dev: 65 }, last: 150, portfolio: 74, hire: true, skills: [["User research", 86], ["Service design", 80], ["Miro", 70]],
     work: [{ title: "First Day", summary: "Six offices, one route: a guide for a new student's first morning.", tools: ["User research", "Figma"], verified: true }], awards: [] },
-  { u: "sample-dev", name: "Dev Chavan", track: G, college: 1, batch: 2029, headline: "Illustration, now learning UI", banner: "slabs", last: 0, skills: [["Illustration", 74], ["Figma", 48]],
+  { u: "sample-dev", name: "Dev Chavan", track: G, college: 1, batch: 2029, headline: "Illustration, now learning UI", banner: "saturn", accounts: { dribbble: 35 }, last: 0, skills: [["Illustration", 74], ["Figma", 48]],
     work: [{ title: "Notice Board", summary: "Notices that expire on their own, sorted by who needs them.", tools: ["Figma"] }], awards: [] },
 ];
 
@@ -102,8 +103,8 @@ async function seedSample(now = new Date()) {
     }
     for (const [i, [title, issuer, ok]] of p.awards.entries())
       await db.achievement.create({ data: { userId: user.id, title, issuer, date: new Date(now.getTime() - (90 + i * 70) * DAY), evidenceUrl: "https://example.com/sample-certificate", verifiedAt: ok ? ago(40 + i * 5) : null, verifiedById: ok ? mentor.id : null } });
-    if (p.repos) await db.connectedAccount.create({ data: { userId: user.id, provider: "GITHUB", externalId: `sample:${p.u}`, handle: p.u, data: { sample: true, repos: Array.from({ length: p.repos }, (_, i) => ({ name: i ? `practice-${i}` : slugify(p.work[0]!.title), pushedAt: ago(8 + i * 6).toISOString() })) } } });
-    if (p.cf) await db.connectedAccount.create({ data: { userId: user.id, provider: "CODEFORCES", externalId: `sample:${p.u}`, handle: p.u, data: { sample: true, rating: p.cf, maxRating: p.cf + 64, rank: p.cf >= 1600 ? "expert" : p.cf >= 1400 ? "specialist" : "pupil" } } });
+    // Handles are invented and never linked. `checkedBy` shows which kinds a mentor would confirm.
+    await db.connectedAccount.createMany({ data: Object.entries(p.accounts).map(([provider, value]) => ({ userId: user.id, provider, value, externalId: `sample-${p.u}`, handle: p.name.toLowerCase().replace(/\W+/g, "."), data: { sample: true }, connectedAt: ago(90), refreshedAt: ago(1), checkedBy: platformById(provider)!.mode === "review" ? mentor.name : null })) });
     if (p.portfolio) await db.review.create({ data: { kind: "PORTFOLIO", userId: user.id, portfolioUrl: "https://example.com/sample-portfolio", status: "APPROVED", score: p.portfolio, reviewerId: mentor.id, decidedAt: ago(30), feedback: "Clear problem statements and honest before-and-after comparisons. Show more of the options you rejected." } });
     if (p.last) {
       const y = season.startsAt.getUTCFullYear();

@@ -13,7 +13,7 @@ const month = (d: Date) => new Date(d).toLocaleDateString("en-GB", { month: "sho
 /** One column, real text, standard headings and no tables or images, so parsers read it in order. */
 export function resumePdf(p: Profile, account: User): Promise<Buffer> {
   const doc = new PDFDocument({ size: "A4", margins: { top: 48, bottom: 48, left: 54, right: 54 }, tagged: true, lang: "en", displayTitle: true, info: { Title: `${account.name} - Resume`, Author: account.name, Creator: BRAND } });
-  for (const [name, file] of [["body", "Barlow-400"], ["bold", "Barlow-600"], ["deva", "NotoSansDevanagari-400"]] as const) doc.registerFont(name, join(FONT_DIR, `${file}.ttf`));
+  for (const [name, file] of [["body", "Onest-400"], ["bold", "Onest-600"], ["deva", "NotoSansDevanagari-400"]] as const) doc.registerFont(name, join(FONT_DIR, `${file}.ttf`));
   const done = new Promise<Buffer>((ok, fail) => {
     const chunks: Buffer[] = [];
     doc.on("data", (c: Buffer) => chunks.push(c)).on("end", () => ok(Buffer.concat(chunks))).on("error", fail);

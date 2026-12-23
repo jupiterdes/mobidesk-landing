@@ -2,36 +2,41 @@
 
 ## 1. Design system
 
-Tokens live in `client/src/index.css`. Drawn assets live in `shared/`, so the website, the PNG cards and the README badge all use the same emblem.
+Tokens live in `client/src/index.css`. Drawn assets live in `shared/`, so the website, the PNG cards and the README badge all use the same artwork.
 
-| Token | Hex | Use | Contrast on navy / panel |
-| --- | --- | --- | --- |
-| `red` | `#FF4655` | Actions, current user, the last step of anything | 5.3 / 4.5 |
-| `navy` | `#0F1923` | Page | |
-| `panel` | `#1B2733` | Raised surfaces, inputs | |
-| `bone` | `#ECE8E1` | Text, high-contrast blocks | 14.4 / 12.3 |
-| `grey` | `#8B978F` | Secondary text | 5.9 / 5.0 |
-| `teal` | `#17DEA6` | Success and verified only | 10.1 / 8.6 |
-
-Off-white on red is only 2.7:1, so text on red is always navy. This is why button labels change colour as the red fill arrives.
-
-- **Type:** Teko 600 uppercase for headings and rank numbers. Barlow Condensed 600 for navigation, buttons and labels. Barlow for reading.
-- **Shape:** one 12px clipped corner, 1px dividers, corner brackets only on the main object of a page. No radius, shadow, blur or gradient.
-- **Motif:** three ascending slabs, for the three r's. It is the logo, the podium, the default banner and the hero.
-- **Grid:** 12 columns, deliberately uneven (7/5 and 8/4). 1320px maximum, 16px gutters at 360px.
-- **Motion:** angled wipe, 220ms, on route change and button hover. Removed under `prefers-reduced-motion`.
-
-### Ranks (original names and emblems)
-
-| Tier | From | Emblem |
+| Token | Hex | Use |
 | --- | --- | --- |
-| Recruit | 0 | One chevron |
-| Maker | 60 | Two stacked chevrons |
-| Builder | 150 | Offset blocks |
-| Specialist | 280 | Split blade |
-| Architect | 450 | Hexagon with a keystone |
-| Principal | 650 | Winged shield |
-| Legend | 900 | Three slabs inside a faceted star |
+| `void` | `#0B1020` | Page |
+| `panel` | `#151C31` | Raised surfaces, inputs |
+| `line` | `#2B3554` | Dividers, orbits, empty bars |
+| `star` | `#F3F0E6` | Text |
+| `dust` | `#9DA7C1` | Secondary text |
+| `sun` | `#FFC857` | The one main action, points, first place |
+| `aurora` | `#6EE0B4` | Verified and success only |
+| `coral` | `#FF8A70` | Errors |
+
+- **Idea:** you are the sun, and every platform you use is a planet around you. The orbit map is the hero and appears on every profile with three or more accounts, where the best platforms are closest and largest.
+- **Logo:** one sun and three planets, for the three r's.
+- **Type:** Unbounded 600 for headings. Onest for everything else.
+- **Shape:** flat circles, 12 and 20px corners, 1px dividers. No glow, blur, gradient or glass.
+- **Stars:** behind the landing hero and the 404 page. On other pages they stay in the side margins, clear of text.
+- **Motion:** planets travel to their place once, in 1.5 seconds. Pages rise 8px. Both are removed under `prefers-reduced-motion`.
+- **Platform marks:** our own planets with initials. No company logos are used.
+
+### Levels
+
+Stardust 0, Meteor 100, Moon 250, Planet 450, Star 750, Nova 1100, Galaxy 1600. Each emblem is a body in space, and its rim gains one lit mark per level.
+
+### Badges
+
+Eleven, each in bronze, silver and gold, defined in `shared/badges.ts` and counted by `server/src/lib/badges.ts` from stored records.
+
+### Platforms
+
+`shared/platforms.ts` lists fifteen platforms, their levels and what each level is worth (10 to 250 points, rising in a straight line between levels).
+
+- **Automatic**, through official APIs: Codeforces, Codewars, GitHub, Stack Overflow, DEV. Refreshed daily.
+- **Confirmed by a mentor**, because no official API is open to us: LeetCode, CodeChef, AtCoder, Topcoder, HackerRank, GeeksforGeeks, Kaggle, Hugging Face, Behance, Dribbble. These need a new check each season. Nothing is scraped.
 
 ## 2. Data model
 
@@ -42,9 +47,9 @@ College 1-n User 1-n Session, Token, Upload, UserSkill n-1 Skill
 User 1-n Project 1-n ProjectImage
            Project n-n User   via ProjectMember (INVITED -> ACCEPTED)
 User 1-n Achievement          self-reported until a Review approves it
-User 1-n Review               PROJECT | ACHIEVEMENT | PORTFOLIO, decided by a mentor
+User 1-n Review               PROJECT | ACHIEVEMENT | PORTFOLIO | ACCOUNT, decided by a mentor
 User n-n User                 via Endorsement (requires a shared Project)
-User 1-n ConnectedAccount     GITHUB | CODEFORCES, one owner per external account
+User 1-n ConnectedAccount     any platform id, one owner per external account
 Season 1-n SeasonScore, ScoreLine n-1 User
 Team 1-n TeamSlot n-1 User    TeamRequest = APPLICATION | INVITE
 Challenge 1-n ChallengeEntry  placement 1..3 picked by a mentor
@@ -67,10 +72,11 @@ Three decisions shape the rest:
 | `/signup` `/login` `/forgot` `/reset` `/verify` | Public | Account access and "Try demo" |
 | `/onboarding` | Signed in | Username, track, college, skills |
 | `/dashboard` | Signed in | Rank, invites, own work, next steps |
+| `/accounts` | Signed in | Connect, update and disconnect platforms |
 | `/rank` | Signed in | Explain my rank |
 | `/u/:username` | Public | Player card and showcase |
 | `/p/:id`, `/projects/new`, `/p/:id/edit` | Public / owner | Project or case study |
-| `/leaderboard/:track` | Public | Developers and designers, with filters |
+| `/leaderboard/:track` | Public | Developers and designers, with search, filters and one ranking per platform |
 | `/teams`, `/teams/:id` | Public / members | Team finder and lobby |
 | `/challenges`, `/challenges/:id` | Public | Weekly briefs, gallery, winners |
 | `/recruiters` | Public | Verified work from people who opted in |

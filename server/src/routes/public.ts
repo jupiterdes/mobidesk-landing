@@ -1,7 +1,9 @@
 import { Router, type Request } from "express";
 import QRCode from "qrcode";
+import type { Season } from "../generated/client";
 import { C } from "../../../shared/brand";
 import { tierFor } from "../../../shared/ranks";
+import { PLATFORMS, platformById } from "../../../shared/platforms";
 import { contactSchema, endorseSchema, tokenSchema } from "../../../shared/schemas";
 import { noDemo, randomToken, requireMember, requireUser, sameWorld, sha } from "../lib/auth";
 import { badge, playerCard } from "../lib/card";
@@ -13,7 +15,7 @@ import { sendMail, sendMailQuietly } from "../lib/mail";
 import { resumePdf } from "../lib/resume";
 import { recomputeScore } from "../lib/score";
 import { boardEntry, boardPage, currentSeason, type BoardQuery, type BoardRow } from "../lib/season";
-import { buildProfile, cardInclude, cardOf, showsSection } from "../lib/view";
+import { accountsView, buildProfile, cardInclude, cardOf, showsSection } from "../lib/view";
 
 /** The demo user always sees sample data. Anyone else sees it only on request. */
 export const wantsSample = (req: Request) => !!req.user?.isSample || (features.demo && req.query.sample === "1");
@@ -50,7 +52,7 @@ export function publicRoutes(limits: Limits) {
   });
   r.get("/u/:username/qr.svg", async (req, res) => {
     const p = await profile(req);
-    const svg = await QRCode.toString(`${env.APP_URL}/u/${p.user.username}`, { type: "svg", margin: 2, color: { dark: C.navy, light: C.bone } });
+    const svg = await QRCode.toString(`${env.APP_URL}/u/${p.user.username}`, { type: "svg", margin: 2, color: { dark: C.void, light: C.star } });
     if (req.query.download) res.attachment(`rankerrrz-${p.user.username}-qr.svg`);
     res.type("svg").send(svg);
   });
@@ -89,9 +91,13 @@ export function publicRoutes(limits: Limits) {
     res.json({ ok: true });
   });
 
-  const rows = async (list: BoardRow[]) => {
-    const users = new Map((await db.user.findMany({ where: { id: { in: list.map((l) => l.userId) } }, include: cardInclude })).map((u) => [u.id, u]));
-    return list.map((l) => ({ ...cardOf(users.get(l.userId)!), rank: l.rank, score: l.score, delta: l.previous === null ? null : l.score - l.previous, tier: tierFor(l.score) }));
+  const rows = async (list: BoardRow[], season: Season) => {
+    const users = new Map((await db.user.findMany({ where: { id: { in: list.map((l) => l.userId) } }, include: { ...cardInclude, accounts: true } })).map((u) => [u.id, u]));
+    return list.map((l) => {
+      const u = users.get(l.userId)!;
+      const accounts = u.showAccounts && showsSection(u, "accounts") ? accountsView(u.accounts, season).filter((a) => a.current) : [];
+      return { ...cardOf(u), rank: l.rank, score: l.score, delta: l.previous === null ? null : l.score - l.previous, tier: tierFor(l.score), accounts: accounts.map(({ provider, value, points }) => ({ provider, value, points })) };
+    });
   };
   r.get("/leaderboard/:track", async (req, res) => {
     const t = param(req, "track");
@@ -104,24 +110,26 @@ export function publicRoutes(limits: Limits) {
       track: t === "developers" ? "DEVELOPER" : "DESIGNER", sample: wantsSample(req), season,
       college: queryText(req, "college"), batch: batch > 1900 && batch < 2100 ? batch : undefined, skill: queryText(req, "skill"),
       sort: req.query.sort === "improved" ? "improved" : "score",
+      platform: platformById(queryText(req, "platform") ?? "")?.id, find: queryText(req, "q")?.trim().slice(0, 60) || undefined,
     };
     const page = pageOf(req);
     const size = 25;
     const list = await boardPage(q, page, size);
     const mine = req.user && req.user.track === q.track ? await boardEntry(q, req.user.id) : null;
-    res.json({ sample: q.sample, season: { name: season.name, slug: season.slug, closed: !!season.closedAt }, page, size, total: list[0]?.total ?? 0, rows: await rows(list), me: mine ? (await rows([mine]))[0]! : null });
+    res.json({ sample: q.sample, season: { name: season.name, slug: season.slug, closed: !!season.closedAt }, page, size, total: list[0]?.found ?? 0, rows: await rows(list, season), me: mine ? (await rows([mine], season))[0]! : null });
   });
   r.get("/filters", async (req, res) => {
     const isSample = wantsSample(req);
     const track = req.query.track === "designers" ? ("DESIGNER" as const) : ("DEVELOPER" as const);
     const on = { isSample, track, visibility: "PUBLIC" as const, onboardedAt: { not: null }, suspendedAt: null };
-    const [colleges, batches, skills, seasons] = await Promise.all([
+    const [colleges, batches, skills, seasons, platforms] = await Promise.all([
       db.college.findMany({ where: { users: { some: { ...on, showCollege: true } } }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
       db.user.findMany({ where: { ...on, batch: { not: null } }, distinct: ["batch"], orderBy: { batch: "asc" }, select: { batch: true } }),
       db.skill.findMany({ where: { users: { some: { user: on } } }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
       db.season.findMany({ where: { scores: { some: { user: { isSample } } } }, orderBy: { startsAt: "desc" }, select: { name: true, slug: true } }),
+      db.connectedAccount.groupBy({ by: ["provider"], where: { user: { ...on, showAccounts: true } }, _count: true }),
     ]);
-    res.json({ colleges, batches: batches.map((b) => b.batch!), skills, seasons });
+    res.json({ colleges, batches: batches.map((b) => b.batch!), skills, seasons, platforms: PLATFORMS.filter((p) => p.tracks.includes(track) && platforms.some((x) => x.provider === p.id)).map((p) => p.id) });
   });
   r.get("/colleges", requireUser, async (req, res) => {
     const q = queryText(req, "q");

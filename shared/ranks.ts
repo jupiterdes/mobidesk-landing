@@ -1,22 +1,16 @@
 import { C } from "./brand";
 
-export interface Tier {
-  id: string;
-  name: string;
-  min: number;
-}
+export interface Tier { id: string; name: string; min: number }
 export const TIERS: Tier[] = [
-  { id: "recruit", name: "Recruit", min: 0 },
-  { id: "maker", name: "Maker", min: 60 },
-  { id: "builder", name: "Builder", min: 150 },
-  { id: "specialist", name: "Specialist", min: 280 },
-  { id: "architect", name: "Architect", min: 450 },
-  { id: "principal", name: "Principal", min: 650 },
-  { id: "legend", name: "Legend", min: 900 },
+  { id: "stardust", name: "Stardust", min: 0 },
+  { id: "meteor", name: "Meteor", min: 100 },
+  { id: "moon", name: "Moon", min: 250 },
+  { id: "planet", name: "Planet", min: 450 },
+  { id: "star", name: "Star", min: 750 },
+  { id: "nova", name: "Nova", min: 1100 },
+  { id: "galaxy", name: "Galaxy", min: 1600 },
 ];
-
 export const tierFor = (score: number): Tier => TIERS.findLast((t) => score >= t.min) ?? TIERS[0]!;
-
 export function tierProgress(score: number) {
   const tier = tierFor(score);
   const next = TIERS[TIERS.indexOf(tier) + 1] ?? null;
@@ -24,40 +18,23 @@ export function tierProgress(score: number) {
   return { tier, next, percent, toNext: next ? next.min - score : 0 };
 }
 
-/** Original emblem artwork on a 96 x 96 grid. Flat palette colours only. */
-const ART: Record<string, string> = {
-  recruit: `
-    <path d="M14 20 L20 14 H34 M62 14 H76 L82 20 M82 76 L76 82 H62 M34 82 H20 L14 76" fill="none" stroke="${C.grey}" stroke-width="3"/>
-    <path d="M48 30 L74 56 V70 L48 44 L22 70 V56 Z" fill="${C.grey}"/>`,
-  maker: `
-    <path d="M48 8 L88 48 L48 88 L8 48 Z" fill="none" stroke="${C.grey}" stroke-width="3"/>
-    <path d="M48 24 L70 46 V58 L48 36 L26 58 V46 Z" fill="${C.bone}"/>
-    <path d="M48 46 L64 62 L56 70 L48 62 L40 70 L32 62 Z" fill="${C.grey}"/>`,
-  builder: `
-    <path d="M10 10 H74 L86 22 V86 H22 L10 74 Z" fill="${C.panel}" stroke="${C.grey}" stroke-width="3"/>
-    <path d="M24 62 L36 50 H72 V62 L60 74 H24 Z" fill="${C.bone}"/>
-    <path d="M24 34 L36 22 H60 V34 L48 46 H24 Z" fill="${C.grey}"/>
-    <path d="M66 22 H74 V44 H54 Z" fill="${C.red}"/>`,
-  specialist: `
-    <path d="M48 4 L90 80 H70 L48 40 L26 80 H6 Z" fill="${C.bone}"/>
-    <path d="M48 50 L64 80 L48 92 L32 80 Z" fill="${C.red}"/>
-    <path d="M48 4 L48 40 L26 80 H6 Z" fill="${C.grey}"/>`,
-  architect: `
-    <path d="M48 4 L88 26 V70 L48 92 L8 70 V26 Z" fill="${C.panel}" stroke="${C.bone}" stroke-width="4"/>
-    <path d="M24 34 H72 V44 H60 V72 H50 V44 H46 V72 H36 V44 H24 Z" fill="${C.bone}"/>
-    <path d="M38 34 L43 18 H53 L58 34 Z" fill="${C.red}"/>`,
-  principal: `
-    <path d="M2 22 L30 30 V66 L16 58 Z" fill="${C.grey}"/>
-    <path d="M94 22 L66 30 V66 L80 58 Z" fill="${C.grey}"/>
-    <path d="M28 14 H68 V60 L48 92 L28 60 Z" fill="${C.bone}"/>
-    <path d="M48 24 L60 36 V56 L48 74 L36 56 V36 Z" fill="${C.navy}"/>
-    <path d="M48 34 L54 44 L48 62 L42 44 Z" fill="${C.red}"/>`,
-  legend: `
-    <path d="M48 0 L60 20 L84 12 L76 36 L96 48 L76 60 L84 84 L60 76 L48 96 L36 76 L12 84 L20 60 L0 48 L20 36 L12 12 L36 20 Z" fill="${C.red}"/>
-    <path d="M48 16 L80 48 L48 80 L16 48 Z" fill="${C.navy}"/>
-    <path d="M31 53 L38 46 V62 H31 Z M44 46 L51 39 V62 H44 Z" fill="${C.bone}"/>
-    <path d="M57 39 L64 32 V62 H57 Z" fill="${C.red}"/>`,
+const at = (r: number, deg: number, cx = 48, cy = 48) => [cx + r * Math.sin((deg * Math.PI) / 180), cy - r * Math.cos((deg * Math.PI) / 180)].map((n) => Math.round(n * 10) / 10).join(" ");
+const dot = (r: number, deg: number, size: number, fill: string) => { const [x, y] = at(r, deg).split(" "); return `<circle cx="${x}" cy="${y}" r="${size}" fill="${fill}"/>`; };
+const burst = (n: number, out: number, inner: number, fill: string, turn = 0) => `<path d="M${Array.from({ length: n * 2 }, (_, i) => at(i % 2 ? inner : out, turn + (i * 180) / n)).join(" L")} Z" fill="${fill}" stroke="${fill}" stroke-width="2" stroke-linejoin="round"/>`;
+const spark = (x: number, y: number, s: number, fill: string) => `<path d="M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z" fill="${fill}"/>`;
+
+/** Original emblems on a 96 x 96 grid. Each is a body in space, and the rim gains one lit mark per level. */
+const BODY: Record<string, string> = {
+  stardust: spark(48, 46, 17, C.dust) + spark(66, 64, 8, C.dust) + spark(30, 63, 6, C.dust) + dot(26, 40, 2.4, C.dust) + dot(27, 310, 1.8, C.dust),
+  meteor: `<path d="M20 26 L44 44 M30 18 L52 38 M18 40 L38 54" stroke="${C.dust}" stroke-width="4" stroke-linecap="round"/><circle cx="57" cy="57" r="17" fill="${C.sand}"/><circle cx="51" cy="54" r="4" fill="${C.void}" opacity=".35"/><circle cx="62" cy="64" r="5" fill="${C.void}" opacity=".35"/><circle cx="63" cy="50" r="2.6" fill="${C.void}" opacity=".35"/>`,
+  moon: `<path d="M58 20 A29 29 0 1 0 76 58 A24 24 0 0 1 58 20 Z" fill="${C.star}"/><circle cx="36" cy="48" r="4.6" fill="${C.dust}"/><circle cx="46" cy="63" r="3.4" fill="${C.dust}"/><circle cx="33" cy="61" r="2.2" fill="${C.dust}"/>${spark(70, 34, 6, C.dust)}`,
+  planet: `<path d="M20 62 A34 11 -20 0 1 76 34" transform="translate(0 -2)" fill="none" stroke="${C.star}" stroke-width="4"/><circle cx="48" cy="48" r="20" fill="${C.ice}"/><path d="M29.5 41 H66.5 M28.3 50 H67.7" stroke="${C.void}" stroke-opacity=".22" stroke-width="5"/><path d="M76 34 C86 40 26 72 20 62" transform="translate(0 -2)" fill="none" stroke="${C.star}" stroke-width="4" stroke-linecap="round"/>`,
+  star: `${Array.from({ length: 8 }, (_, i) => `<path d="M${at(26, i * 45)} L${at(i % 2 ? 31 : 35, i * 45)}" stroke="${C.sun}" stroke-width="5.5" stroke-linecap="round"/>`).join("")}<circle cx="48" cy="48" r="18" fill="${C.sun}"/><path d="M38 47 A10 10 0 0 1 47 38" fill="none" stroke="${C.star}" stroke-width="3.4" stroke-linecap="round"/>`,
+  nova: `${burst(12, 36, 21, C.coral, 15)}${burst(12, 27, 16, C.sun)}<circle cx="48" cy="48" r="9" fill="${C.star}"/>`,
+  galaxy: `<g fill="none" stroke-linecap="round" stroke-width="5.5"><path d="M48 48 C54 40 66 42 67 54 C68 68 48 76 34 68" stroke="${C.sun}"/><path d="M48 48 C42 56 30 54 29 42 C28 28 48 20 62 28" stroke="${C.ice}"/></g><circle cx="48" cy="48" r="8" fill="${C.star}"/>${dot(33, 52, 2.6, C.sun)}${dot(33, 232, 2.6, C.ice)}${dot(28, 108, 1.8, C.star)}${dot(28, 288, 1.8, C.star)}`,
 };
-export const emblemArt = (id: string) => ART[id] ?? ART.recruit!;
-export const emblemSvg = (id: string, size = 96) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="${size}" height="${size}">${emblemArt(id)}</svg>`;
+const rim = (level: number) => Array.from({ length: 6 }, (_, i) => `<path d="M${at(44, i * 60 - 24)} A44 44 0 0 1 ${at(44, i * 60 + 24)}" fill="none" stroke="${i < level ? C.sun : C.line}" stroke-width="3.4" stroke-linecap="round"/>`).join("");
+export const emblemArt = (id: string) => {
+  const i = Math.max(0, TIERS.findIndex((t) => t.id === id));
+  return `<circle cx="48" cy="48" r="40" fill="#1A2340"/>${BODY[TIERS[i]!.id]}${rim(i)}`;
+};

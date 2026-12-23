@@ -1,12 +1,5 @@
-import "@fontsource/teko/latin-600.css";
-import "@fontsource/teko/latin-ext-600.css";
-import "@fontsource/teko/devanagari-600.css";
-import "@fontsource/barlow-condensed/latin-600.css";
-import "@fontsource/barlow-condensed/latin-ext-600.css";
-import "@fontsource/barlow/latin-400.css";
-import "@fontsource/barlow/latin-ext-400.css";
-import "@fontsource/barlow/latin-600.css";
-import "@fontsource/barlow/latin-ext-600.css";
+import "@fontsource-variable/onest/wght.css";
+import "@fontsource-variable/unbounded/wght.css";
 import "./index.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";

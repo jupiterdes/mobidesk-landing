@@ -74,7 +74,7 @@ export async function published(c: Client, over: object = {}) {
 export const idOf = async (c: Client) => (await db.user.findUniqueOrThrow({ where: { username: c.username } })).id;
 
 /** Stand-in for GitHub, Codeforces and the AI provider. */
-export const upstream = { cfOrganization: "", rating: 1500, ai: "" as string, githubId: 77, revoked: 0, prompts: [] as string[] };
+export const upstream = { cfOrganization: "", proof: "", rating: 1500, ai: "" as string, githubId: 77, revoked: 0, prompts: [] as string[] };
 export function fakeUpstream() {
   const server = createServer((req, res) => {
     let data = "";
@@ -86,6 +86,10 @@ export function fakeUpstream() {
       if (url.startsWith("/gh/users/octo/repos")) return out([{ name: "mine", fork: false, pushed_at: new Date().toISOString(), stargazers_count: 2 }, { name: "old", fork: false, pushed_at: "2019-01-01T00:00:00Z", stargazers_count: 0 }, { name: "forked", fork: true, pushed_at: new Date().toISOString(), stargazers_count: 9 }]);
       if (url.startsWith("/gh/applications/")) { upstream.revoked++; return res.writeHead(204).end(); }
       if (url.startsWith("/cf/user.info")) return url.includes("nobody") ? out({ status: "FAILED" }, 400) : out({ status: "OK", result: [{ handle: "Coder", organization: upstream.cfOrganization, rating: upstream.rating, maxRating: 1600, rank: "specialist" }] });
+      if (url.startsWith("/cw/users/Kata")) return out({ id: "k1", username: "Kata", clan: upstream.proof, honor: 1000 });
+      if (url.startsWith("/se/users/42")) return out({ items: [{ user_id: 42, display_name: "Asker", reputation: 200, location: upstream.proof }] });
+      if (url.startsWith("/dev/users/by_username")) return out({ id: 9, username: "writer", summary: upstream.proof });
+      if (url.startsWith("/dev/articles")) return out([{ public_reactions_count: 60 }, { public_reactions_count: 40 }]);
       if (url === "/ai/chat/completions") { upstream.prompts.push(data); return out({ choices: [{ message: { content: upstream.ai } }] }); }
       out({}, 404);
     });

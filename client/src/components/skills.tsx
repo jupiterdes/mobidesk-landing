@@ -20,15 +20,15 @@ export function SkillEditor({ value, onChange, error }: { value: Skill[]; onChan
   };
   return (
     <fieldset>
-      <legend className="label text-lg">Skills</legend>
-      <p className="mb-3 text-[0.9375rem] text-grey">Set each level yourself, out of 100. Your first three go on your player card. Up to 12.</p>
+      <legend className="label text-base">Skills</legend>
+      <p className="mb-3 text-[0.9375rem] text-dust">Set each level yourself, out of 100. Your first three go on your player card. Up to 12.</p>
       <ul className="mb-4">
         {value.map((s, i) => (
           <li key={s.name} className="grid grid-cols-[1fr_auto] items-center gap-x-3 border-t border-line py-2 sm:grid-cols-[10rem_1fr_auto]">
-            <span className="label text-lg [overflow-wrap:anywhere]">{s.name}</span>
+            <span className="label text-base [overflow-wrap:anywhere]">{s.name}</span>
             <span className="order-last col-span-2 flex items-center gap-3 sm:order-none sm:col-span-1">
               <input type="range" min={1} max={100} value={s.level} onChange={(e) => patch(i, { level: Number(e.target.value) })} aria-label={`${s.name} level`} className="h-9 min-w-0 flex-1" />
-              <span className="head w-10 translate-y-0.5 text-right text-3xl">{s.level}</span>
+              <span className="head w-10 text-right text-lg">{s.level}</span>
             </span>
             <span className="flex"><IconButton label={`Move ${s.name} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={20} aria-hidden /></IconButton><IconButton label={`Move ${s.name} down`} disabled={i === value.length - 1} onClick={() => move(i, 1)}><ArrowDown size={20} aria-hidden /></IconButton><IconButton label={`Remove ${s.name}`} onClick={() => onChange(value.filter((_, n) => n !== i))}><X size={20} aria-hidden /></IconButton></span>
           </li>
@@ -42,7 +42,7 @@ export function SkillEditor({ value, onChange, error }: { value: Skill[]; onChan
           <Button onClick={add} disabled={!name.trim()}>Add</Button>
         </div>
       )}
-      {error && <p id={`${id}e`} className="mt-2 font-medium text-red">{error}</p>}
+      {error && <p id={`${id}e`} className="mt-2 font-medium text-coral">{error}</p>}
     </fieldset>
   );
 }

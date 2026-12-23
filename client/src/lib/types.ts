@@ -17,17 +17,19 @@ export interface Project {
 }
 export interface Feedback { model: string; content: { strengths: string[]; improvements: string[]; nextStep: string }; createdAt: string }
 export interface Achievement { id: string; title: string; issuer: string; date: string; description: string; evidenceUrl: string | null; verified: Verified | null; pending?: boolean }
-export interface Account { provider: "GITHUB" | "CODEFORCES"; handle: string; connectedAt: string; refreshedAt: string; rating: number | null; maxRating: number | null; rank: string | null; repos: number | null; url: string | null }
+export interface Account { provider: string; handle: string; value: number; points: number; checkedBy: string | null; connectedAt: string; refreshedAt: string; current: boolean; url: string | null }
+export interface BadgeCount { id: string; count: number; level: number }
+export interface Accounts { track: Track; isDemo: boolean; accounts: Account[]; reviews: { provider: string; handle: string; claim: number; code: string; status: "PENDING" | "REJECTED"; feedback: string }[] }
 export interface Profile {
   user: Card & { bio: string; course: string; banner: string; visibility: "PUBLIC" | "PRIVATE"; openToRecruiters: boolean; role: Me["role"]; joined: string };
-  standing: Standing; sections: Section[]; highlights: Project[]; projects: Project[]; achievements: Achievement[]; accounts: Account[];
+  standing: Standing; sections: Section[]; highlights: Project[]; projects: Project[]; achievements: Achievement[]; accounts: Account[]; badges: BadgeCount[];
   skills: { id: string; name: string; level: number; endorsements: { by: string; username: string | null; project: string; mine: boolean }[] }[];
   seasons: { name: string; score: number; tier: Tier; rank: number | null; total: number | null; track: Track }[];
   viewer: { isOwner: boolean; canEndorse: boolean; sharedProject: string | null };
 }
-export interface BoardRow extends Card { rank: number; score: number; delta: number | null; tier: Tier }
+export interface BoardRow extends Card { rank: number; score: number; delta: number | null; tier: Tier; accounts: Pick<Account, "provider" | "value" | "points">[] }
 export interface Board { sample: boolean; season: { name: string; slug: string; closed: boolean }; page: number; size: number; total: number; rows: BoardRow[]; me: BoardRow | null }
-export interface Filters { colleges: { name: string; slug: string }[]; batches: number[]; skills: { name: string; slug: string }[]; seasons: { name: string; slug: string }[] }
+export interface Filters { colleges: { name: string; slug: string }[]; batches: number[]; skills: { name: string; slug: string }[]; seasons: { name: string; slug: string }[]; platforms: string[] }
 export interface Slot { id: string; role: string; skill: string; user: Card | null; isOwner: boolean }
 export interface TeamRequest { id: string; kind: "APPLICATION" | "INVITE"; slotId: string; message: string; user: Card; mine: boolean }
 export interface Team { id: string; name: string; pitch: string; goal: string; status: "OPEN" | "CLOSED"; createdAt: string; owner: Card; isOwner: boolean; isMember: boolean; slots: Slot[]; requests?: TeamRequest[] }
@@ -48,6 +50,6 @@ export interface Dashboard {
 export interface ScoreInfo { season: { name: string; endsAt: string }; score: number; standing: Standing; rules: (Rule & { earned: number; remaining: number; lines: { label: string; points: number; at: string }[] })[] }
 export interface Settings extends Omit<Card, "college"> {
   college: string; email: string; bio: string; course: string; banner: string; avatarId: string | null; visibility: "PUBLIC" | "PRIVATE"; showCollege: boolean; showAccounts: boolean; openToRecruiters: boolean;
-  leftBoards: string[]; sections: Section[]; skills: { name: string; level: number }[]; accounts: Account[]; isDemo: boolean;
+  leftBoards: string[]; sections: Section[]; skills: { name: string; level: number }[]; isDemo: boolean;
 }
 export interface Upload { id: string; url: string; width: number; height: number }

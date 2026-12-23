@@ -9,6 +9,6 @@ export function useSample() {
   const demoOn = useConfig()?.features.demo;
   const on = params.get("sample") === "1" && !!demoOn;
   const toggle = !me?.isSample && demoOn ? <Button small onClick={() => setParams(on ? {} : { sample: "1" })}>{on ? "Show real entries" : "Show sample data"}</Button> : null;
-  const note = on || me?.isSample ? <p className="mb-6 text-grey"><SampleTag className="mr-2" />The people and results here are invented, to show how this page works.</p> : null;
+  const note = on || me?.isSample ? <p className="mb-6 text-dust"><SampleTag className="mr-2" />The people and results here are invented, to show how this page works.</p> : null;
   return { on, toggle, note, suffix: on ? "?sample=1" : "" };
 }

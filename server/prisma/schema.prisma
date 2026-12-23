@@ -31,6 +31,7 @@ enum Board {
   BATCH
   SKILL
   IMPROVED
+  PLATFORM
 }
 
 enum ProjectStatus {
@@ -47,6 +48,7 @@ enum ReviewKind {
   PROJECT
   ACHIEVEMENT
   PORTFOLIO
+  ACCOUNT
 }
 
 enum ReviewStatus {
@@ -55,17 +57,12 @@ enum ReviewStatus {
   REJECTED
 }
 
-enum Provider {
-  GITHUB
-  CODEFORCES
-}
-
 enum TokenKind {
   VERIFY_EMAIL
   RESET_PASSWORD
   CHANGE_EMAIL
   OAUTH_STATE
-  CODEFORCES
+  ACCOUNT
 }
 
 enum TeamStatus {
@@ -117,7 +114,7 @@ model User {
   college          College?   @relation(fields: [collegeId], references: [id])
   batch            Int?
   course           String     @default("")
-  banner           String     @default("slabs")
+  banner           String     @default("saturn")
   avatarId         String?    @unique
   avatar           Upload?    @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
   visibility       Visibility @default(PUBLIC)
@@ -335,6 +332,11 @@ model Review {
   achievementId String?
   achievement   Achievement? @relation(fields: [achievementId], references: [id], onDelete: Cascade)
   portfolioUrl  String?
+  /// For ACCOUNT reviews: the platform, handle, number claimed and code to look for.
+  provider      String?
+  handle        String?
+  claim         Int?
+  code          String?
   note          String       @default("")
   status        ReviewStatus @default(PENDING)
   score         Int?
@@ -352,15 +354,21 @@ model ConnectedAccount {
   id          String   @id @default(cuid())
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  provider    Provider
+  /// An id from shared/platforms.ts.
+  provider    String
   externalId  String
   handle      String
+  /// Rating, reputation or similar on that platform.
+  value       Int      @default(0)
+  /// The mentor who confirmed the number. Null when it came from an official API.
+  checkedBy   String?
   data        Json
   connectedAt DateTime @default(now())
   refreshedAt DateTime @default(now())
 
   @@unique([provider, externalId])
   @@unique([userId, provider])
+  @@index([provider, value])
 }
 
 model Season {

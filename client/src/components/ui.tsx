@@ -21,10 +21,10 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
   const notes = [hint && `${id}h`, error && `${id}e`].filter(Boolean).join(" ") || undefined;
   return (
     <div className="grid content-start gap-1.5">
-      <label htmlFor={id} className="label text-lg">{label}</label>
+      <label htmlFor={id} className="label text-base">{label}</label>
       {cloneElement(children, { id, "aria-describedby": notes, "aria-invalid": error ? true : undefined })}
-      {hint && <p id={`${id}h`} className="text-[0.9375rem] text-grey">{hint}</p>}
-      {error && <p id={`${id}e`} className="font-medium text-red">{error}</p>}
+      {hint && <p id={`${id}h`} className="text-[0.9375rem] text-dust">{hint}</p>}
+      {error && <p id={`${id}e`} className="font-medium text-coral">{error}</p>}
     </div>
   );
 }
@@ -35,23 +35,23 @@ export function Toggle({ label, hint, checked, onChange, disabled }: { label: st
   return (
     <label className="grid min-h-11 grid-cols-[auto_1fr] items-start gap-x-3 py-2">
       <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="mt-1 size-5" />
-      <span><span className="label text-lg">{label}</span>{hint && <span className="block text-[0.9375rem] text-grey">{hint}</span>}</span>
+      <span><span className="label text-base">{label}</span>{hint && <span className="block text-[0.9375rem] text-dust">{hint}</span>}</span>
     </label>
   );
 }
 export const FormError = ({ error }: { error: ApiError | string | null | undefined }) =>
-  error ? <p role="alert" className="border-l-4 border-red bg-panel px-4 py-3">{typeof error === "string" ? error : error.message}</p> : null;
+  error ? <p role="alert" className="rounded-md bg-panel px-4 py-3">{typeof error === "string" ? error : error.message}</p> : null;
 
-export const SampleTag = ({ className = "" }: { className?: string }) => <span className={`label inline-block bg-bone px-1.5 py-0.5 align-middle text-sm leading-none text-navy ${className}`}>Sample</span>;
+export const SampleTag = ({ className = "" }: { className?: string }) => <span className={`inline-block rounded-full border border-dust px-2 py-1 align-middle text-xs leading-none text-dust ${className}`}>Sample</span>;
 export const VerifiedTag = ({ v, verb = "Verified" }: { v: Verified | null; verb?: string }) =>
-  v ? <span className="label inline-flex items-start gap-1.5 text-teal"><Check size={18} strokeWidth={3} className="shrink-0" aria-hidden /> <span>{verb} by {v.by}, {date(v.at)}</span></span>
-    : <span className="label text-grey">Self-reported</span>;
+  v ? <span className="label inline-flex items-start gap-1.5 text-aurora"><Check size={18} strokeWidth={3} className="shrink-0" aria-hidden /> <span>{verb} by {v.by}, {date(v.at)}</span></span>
+    : <span className="label text-dust">Self-reported</span>;
 
 export function Avatar({ of, size = 44 }: { of: Pick<Card, "name" | "avatar">; size?: number }) {
   const initials = of.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("");
   return (
-    <span className="cut grid shrink-0 place-items-center overflow-hidden bg-line" style={{ width: size, height: size }} aria-hidden>
-      {of.avatar ? <img src={of.avatar} alt="" width={size} height={size} className="size-full object-cover" /> : <span className="head translate-y-[6%]" style={{ fontSize: size * 0.56 }}>{initials}</span>}
+    <span className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-line" style={{ width: size, height: size }} aria-hidden>
+      {of.avatar ? <img src={of.avatar} alt="" width={size} height={size} className="size-full object-cover" /> : <span className="label" style={{ fontSize: size * 0.38 }}>{initials}</span>}
     </span>
   );
 }
@@ -59,37 +59,37 @@ export const Person = ({ of, sub }: { of: Card; sub?: ReactNode }) => (
   <span className="flex min-w-0 items-center gap-3">
     <Avatar of={of} />
     <span className="min-w-0">
-      <Link to={`/u/${of.username}`} className="label block truncate text-lg hover:underline">{of.name}</Link>
-      <span className="block truncate text-[0.9375rem] text-grey">{sub ?? of.college ?? (of.track === "DEVELOPER" ? "Developer" : "Designer")}</span>
+      <Link to={`/u/${of.username}`} className="label block truncate text-base hover:underline">{of.name}</Link>
+      <span className="block truncate text-[0.9375rem] text-dust">{sub ?? of.college ?? (of.track === "DEVELOPER" ? "Developer" : "Designer")}</span>
     </span>
   </span>
 );
 
 export const PageHead = ({ title, children, aside }: { title: string; children?: ReactNode; aside?: ReactNode }) => (
-  <header className="wrap grid gap-6 pb-8 pt-10 md:grid-cols-12 md:items-end md:pt-16">
+  <header className="wrap grid gap-6 pb-8 pt-10 md:grid-cols-12 md:items-end md:pt-14">
     <div className="md:col-span-8">
-      <h1 className="text-[clamp(3.5rem,11vw,8.5rem)]">{title}</h1>
-      {children && <div className="mt-3 max-w-[58ch] text-lg text-grey">{children}</div>}
+      <h1 className="text-3xl md:text-4xl">{title}</h1>
+      {children && <div className="mt-3 max-w-[58ch] text-dust">{children}</div>}
     </div>
     {aside && <div className="flex flex-wrap gap-3 md:col-span-4 md:justify-end">{aside}</div>}
   </header>
 );
 export const Block = ({ id, title, action, children }: { id?: string; title: string; action?: ReactNode; children: ReactNode }) => (
   <section id={id} className="border-t border-line py-8" aria-label={title}>
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-4xl md:text-5xl">{title}</h2>{action}</div>
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl md:text-2xl">{title}</h2>{action}</div>
     {children}
   </section>
 );
 
 export const Empty = ({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) => (
-  <div className="border border-dashed border-grey px-5 py-8">
-    <p className="head text-3xl">{title}</p>
-    {children && <p className="mt-2 max-w-[56ch] text-grey">{children}</p>}
+  <div className="rounded-lg border border-dashed border-line px-6 py-8">
+    <p className="head text-lg">{title}</p>
+    {children && <p className="mt-2 max-w-[56ch] text-dust">{children}</p>}
     {action && <div className="mt-5">{action}</div>}
   </div>
 );
 export const Loading = ({ rows = 4 }: { rows?: number }) => (
-  <div role="status" className="grid gap-2"><span className="sr-only">Loading</span>{Array.from({ length: rows }, (_, i) => <div key={i} className="scan h-16" />)}</div>
+  <div role="status" className="grid gap-2"><span className="sr-only">Loading</span>{Array.from({ length: rows }, (_, i) => <div key={i} className="pulse h-16" />)}</div>
 );
 /** Loading and failure states for a query. Children render only with data. */
 export function Load<T>({ q, children, rows }: { q: { data?: T; error: Error | null; refetch: () => unknown }; children: (data: T) => ReactNode; rows?: number }) {
@@ -107,12 +107,12 @@ export function Modal({ title, open, onClose, children }: { title: string; open:
     if (!open && d?.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} aria-labelledby={id} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} className="m-auto w-[min(640px,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto border border-grey bg-navy text-bone">
+    <dialog ref={ref} aria-labelledby={id} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} className="m-auto w-[min(640px,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-lg border border-line bg-void text-star">
       {open && (
-        <div className="wipe p-5 sm:p-8">
+        <div className="rise p-5 sm:p-8">
           <div className="mb-6 flex items-start justify-between gap-4">
-            <h2 id={id} className="text-4xl sm:text-5xl">{title}</h2>
-            <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 shrink-0 place-items-center hover:bg-red hover:text-navy"><X aria-hidden /></button>
+            <h2 id={id} className="text-xl sm:text-2xl">{title}</h2>
+            <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-line"><X aria-hidden /></button>
           </div>
           {children}
         </div>

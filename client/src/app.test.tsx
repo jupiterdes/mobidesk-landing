@@ -16,7 +16,7 @@ import type { BoardRow } from "./lib/types";
 
 const show = (ui: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}><ToastProvider><MemoryRouter>{ui}</MemoryRouter></ToastProvider></QueryClientProvider>);
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const row = (rank: number, more: Partial<BoardRow> = {}): BoardRow => ({ rank, username: `user-${rank}`, name: `Person ${rank}`, headline: "", track: "DEVELOPER", batch: 2027, college: "Test College", avatar: null, isSample: false, score: 100 - rank, delta: null, tier: TIERS[0]!, ...more });
+const row = (rank: number, more: Partial<BoardRow> = {}): BoardRow => ({ rank, username: `user-${rank}`, name: `Person ${rank}`, headline: "", track: "DEVELOPER", batch: 2027, college: "Test College", avatar: null, isSample: false, accounts: [], score: 100 - rank, delta: null, tier: TIERS[0]!, ...more });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("api", () => {
@@ -64,12 +64,18 @@ describe("forms", () => {
 });
 
 describe("components", () => {
-  it("gives the top three cards, marks the current user and labels sample data", () => {
-    show(<BoardTable rows={[1, 2, 3, 4, 5].map((n) => row(n, { isSample: true }))} me="user-5" />);
-    const [top, rest] = screen.getAllByRole("list");
-    expect(within(top!).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(rest!).getAllByRole("listitem")[1]!.textContent).toContain("(you)");
+  it("is a real table that marks the current user, sample data and platforms", () => {
+    show(<BoardTable rows={[1, 2, 3, 4, 5].map((n) => row(n, { isSample: true, accounts: [{ provider: "codeforces", value: 1500, points: 110 }] }))} me="user-5" />);
+    const rows = screen.getAllByRole("row");
+    expect(rows).toHaveLength(6);
+    expect(rows[5]!.textContent).toContain("(you)");
+    expect(within(rows[1]!).getAllByText("Codeforces").length).toBeGreaterThan(0);
     expect(screen.getByText("Sample")).toBeTruthy();
+  });
+  it("shows the platform's own number when ranking by one platform", () => {
+    show(<BoardTable rows={[row(1, { accounts: [{ provider: "kaggle", value: 3, points: 200 }] })]} platform="kaggle" />);
+    expect(screen.getAllByText("Master").length).toBeGreaterThan(0);
+    expect(screen.getByRole("columnheader", { name: "Level on Kaggle" })).toBeTruthy();
   });
   it("pins the current user's row when it is on another page", () => {
     show(<BoardTable rows={[row(1)]} me="user-40" pinned={row(40)} />);

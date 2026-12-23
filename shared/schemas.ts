@@ -34,10 +34,10 @@ export const deleteAccountSchema = z.object({ password: z.string().min(1, "Enter
 export const skillsSchema = z.array(z.object({ name: text(40, 1), level: z.number().int().min(1).max(100) })).max(12)
   .refine((s) => new Set(s.map((x) => x.name.toLowerCase())).size === s.length, "Each skill can appear once");
 
-export const SECTION_IDS = ["highlights", "skills", "achievements", "projects", "seasons", "accounts"] as const;
+export const SECTION_IDS = ["accounts", "badges", "highlights", "projects", "skills", "achievements", "seasons"] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 export const SECTION_NAMES: Record<SectionId, string> = {
-  highlights: "Highlights", skills: "Skills", achievements: "Achievements", projects: "Projects", seasons: "Past seasons", accounts: "Connected accounts",
+  badges: "Badges", highlights: "Highlights", skills: "Skills", achievements: "Achievements", projects: "Projects", seasons: "Past seasons", accounts: "Platform ranks",
 };
 export interface Section { id: SectionId; visible: boolean }
 export const DEFAULT_SECTIONS: Section[] = SECTION_IDS.map((s) => ({ id: s, visible: true }));
@@ -50,10 +50,10 @@ export const onboardingSchema = z.object({ username, track, college: text(100, 2
 export const profileSchema = z.object({
   name: text(60, 2), username, headline: text(100), bio: text(600), track, college: text(100, 2), batch, course: text(80), banner, avatarId: optionalId, skills: skillsSchema,
 }).partial();
-export const BOARDS = ["OVERALL", "COLLEGE", "BATCH", "SKILL", "IMPROVED"] as const;
+export const BOARDS = ["OVERALL", "COLLEGE", "BATCH", "SKILL", "IMPROVED", "PLATFORM"] as const;
 export const privacySchema = z.object({
   visibility: z.enum(["PUBLIC", "PRIVATE"]), showCollege: z.boolean(), showAccounts: z.boolean(), openToRecruiters: z.boolean(),
-  leftBoards: z.array(z.enum(BOARDS)).max(5), sections: sectionsSchema,
+  leftBoards: z.array(z.enum(BOARDS)).max(BOARDS.length), sections: sectionsSchema,
 }).partial();
 
 export const projectSchema = z.object({
@@ -76,7 +76,7 @@ export const reviewRequestSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("PORTFOLIO"), url, note: text(500).default("") }),
 ]);
 export const reviewDecisionSchema = z.object({
-  approve: z.boolean(), score: z.number().int().min(0).max(100).nullable().default(null), feedback: text(1500, 5),
+  approve: z.boolean(), score: z.number().int().min(0).max(10_000_000).nullable().default(null), feedback: text(1500, 5),
 });
 export const endorseSchema = z.object({ skillId: id });
 
@@ -97,6 +97,8 @@ export const winnersSchema = z.object({ winners: z.array(z.object({ entryId: id,
   .refine((w) => new Set(w.map((x) => x.place)).size === w.length && new Set(w.map((x) => x.entryId)).size === w.length, "Give each place to a different entry") });
 
 export const contactSchema = z.object({ name: text(60, 2), company: text(80, 2), email, message: text(1500, 20) });
-export const codeforcesSchema = z.object({ handle: z.string().trim().regex(/^[A-Za-z0-9_.-]{3,24}$/, "Enter a valid Codeforces handle") });
+export const handleSchema = z.object({ handle: text(60, 1) });
+/** Only accounts without an official API need the member to state a number. */
+export const claimSchema = z.object({ value: z.number("Enter a number").int("Use a whole number").min(0).max(10_000_000).optional() });
 
 export const adminUserSchema = z.object({ role: z.enum(["STUDENT", "MENTOR", "ADMIN"]).optional(), suspended: z.boolean().optional() });

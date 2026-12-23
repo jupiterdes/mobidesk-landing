@@ -29,7 +29,7 @@ export const routes: RouteObject[] = [{
       { path: "credits", lazy: lazy(() => import("./pages/Credits")) },
       { element: <Guard setup />, children: [{ path: "onboarding", lazy: lazy(() => import("./pages/Onboarding")) }] },
       { element: <Guard />, children: [
-        { path: "dashboard", lazy: lazy(() => import("./pages/Dashboard")) }, { path: "rank", lazy: lazy(() => import("./pages/Rank")) }, { path: "settings", lazy: lazy(() => import("./pages/Settings")) },
+        { path: "dashboard", lazy: lazy(() => import("./pages/Dashboard")) }, { path: "accounts", lazy: lazy(() => import("./pages/Accounts")) }, { path: "rank", lazy: lazy(() => import("./pages/Rank")) }, { path: "settings", lazy: lazy(() => import("./pages/Settings")) },
         { path: "projects/new", lazy: lazy(() => import("./pages/ProjectEdit")) }, { path: "p/:id/edit", lazy: lazy(() => import("./pages/ProjectEdit")) },
       ] },
       { element: <Guard roles={["MENTOR", "ADMIN"]} />, children: [{ path: "mentor", lazy: lazy(() => import("./pages/Mentor")) }] },

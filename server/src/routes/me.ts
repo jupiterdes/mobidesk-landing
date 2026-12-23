@@ -8,9 +8,11 @@ import { db } from "../lib/db";
 import { ApiError, body, conflict, notFound, param } from "../lib/http";
 import type { Limits } from "../lib/limits";
 import { explainScore, recomputeScore } from "../lib/score";
+import { platformById } from "../../../shared/platforms";
+import { currentSeason } from "../lib/season";
 import { slugify } from "../lib/slug";
 import { assertOwned, localFile, receiveImage, storeImage } from "../lib/upload";
-import { accountView, cardInclude, cardOf, projectInclude, projectView, sectionsOf, standing } from "../lib/view";
+import { accountsView, cardInclude, cardOf, projectInclude, projectView, sectionsOf, standing } from "../lib/view";
 
 const RESERVED = new Set(["admin", "administrator", "mentor", "rankerrrz", "support", "demo", "api", "www"]);
 
@@ -44,11 +46,11 @@ export function meRoutes(limits: Limits) {
   r.use(requireUser);
 
   r.get("/settings", async (req, res) => {
-    const u = await db.user.findUniqueOrThrow({ where: { id: req.user!.id }, include: { ...cardInclude, skills: { orderBy: { order: "asc" }, include: { skill: true } }, accounts: true } });
+    const u = await db.user.findUniqueOrThrow({ where: { id: req.user!.id }, include: { ...cardInclude, skills: { orderBy: { order: "asc" }, include: { skill: true } } } });
     res.json({
       ...cardOf(u), username: u.username ?? "", email: u.email, bio: u.bio, course: u.course, college: u.college?.name ?? "", banner: u.banner, avatarId: u.avatarId, visibility: u.visibility,
       showCollege: u.showCollege, showAccounts: u.showAccounts, openToRecruiters: u.openToRecruiters, leftBoards: u.leftBoards, sections: sectionsOf(u),
-      skills: u.skills.map((s) => ({ name: s.skill.name, level: s.level })), accounts: u.accounts.map(accountView), isDemo: u.isDemo,
+      skills: u.skills.map((s) => ({ name: s.skill.name, level: s.level })), isDemo: u.isDemo,
     });
   });
 
@@ -91,6 +93,20 @@ export function meRoutes(limits: Limits) {
     res.json({ ok: true });
   });
 
+  r.get("/accounts", requireMember, async (req, res) => {
+    const userId = req.user!.id;
+    const [accounts, reviews, season] = await Promise.all([
+      db.connectedAccount.findMany({ where: { userId } }),
+      db.review.findMany({ where: { userId, kind: "ACCOUNT" }, orderBy: { createdAt: "desc" } }),
+      currentSeason(),
+    ]);
+    // Only the newest answer for each platform matters, and an approval already shows as an account.
+    const latest = reviews.filter((v, i) => reviews.findIndex((x) => x.provider === v.provider) === i && v.status !== "APPROVED");
+    res.json({
+      track: req.user!.track, isDemo: req.user!.isDemo, accounts: accountsView(accounts, season),
+      reviews: latest.map((v) => ({ provider: v.provider!, handle: v.handle!, claim: v.claim!, code: v.code!, status: v.status, feedback: v.feedback })),
+    });
+  });
   r.get("/score", requireMember, async (req, res) => void res.json({ ...(await explainScore(req.user!.id)), standing: await standing(req.user!) }));
 
   r.get("/dashboard", requireMember, async (req, res) => {
@@ -112,7 +128,7 @@ export function meRoutes(limits: Limits) {
       standing: st,
       projects: projects.map((p) => ({ ...projectView(p, id), pending: p.reviews.length > 0 })),
       achievements: achievements.map((a) => ({ id: a.id, title: a.title, issuer: a.issuer, date: a.date, description: a.description, evidenceUrl: a.evidenceUrl, pending: a.reviews.length > 0, verified: a.verifiedAt ? { at: a.verifiedAt, by: a.verifiedBy?.name ?? "A former mentor" } : null })),
-      reviews: reviews.map((v) => ({ id: v.id, kind: v.kind, status: v.status, title: v.project?.title ?? v.achievement?.title ?? v.portfolioUrl ?? "Portfolio", score: v.score, feedback: v.feedback, reviewer: v.reviewer?.name ?? null, createdAt: v.createdAt, decidedAt: v.decidedAt })),
+      reviews: reviews.map((v) => ({ id: v.id, kind: v.kind, status: v.status, title: v.project?.title ?? v.achievement?.title ?? (v.provider ? `${platformById(v.provider)!.name}: ${v.handle}` : (v.portfolioUrl ?? "Portfolio")), score: v.score, feedback: v.feedback, reviewer: v.reviewer?.name ?? null, createdAt: v.createdAt, decidedAt: v.decidedAt })),
       contacts: contacts.map((c) => ({ id: c.id, name: c.name, company: c.company, email: c.email, message: c.message, createdAt: c.createdAt })),
       projectInvites: projectInvites.map((m) => ({ projectId: m.projectId, title: m.project.title, role: m.role, from: cardOf(m.project.owner) })),
       teamInvites: teamInvites.map((t) => ({ id: t.id, teamId: t.teamId, team: t.team.name, role: t.slot.role, message: t.message, from: cardOf(t.team.owner) })),

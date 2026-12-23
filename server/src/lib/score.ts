@@ -1,7 +1,11 @@
 import type { Season } from "../generated/client";
 import { applyCaps, RULES, WIN_POINTS, type Fact, ruleById } from "../../../shared/scoring";
+import { isTiered, platformById, platformPoints, showValue } from "../../../shared/platforms";
 import { db } from "./db";
 import { currentSeason } from "./season";
+
+/** Numbers from an API stay fresh on their own. A number a mentor confirmed has to be confirmed again each season. */
+export const accountCounts = (a: { checkedBy: string | null; refreshedAt: Date }, season: Season) => !a.checkedBy || a.refreshedAt >= season.startsAt;
 
 /** Rebuilds a user's points for one season from source records. Idempotent. */
 export async function recomputeScore(userId: string, season?: Season) {
@@ -43,12 +47,8 @@ export async function recomputeScore(userId: string, season?: Season) {
       if (e.placement) add("challenge_win", `Place ${e.placement} in ${e.challenge.title}`, e.pickedAt ?? e.createdAt, WIN_POINTS[e.placement]);
     }
     for (const a of user.accounts) {
-      const data = a.data as { rating?: number; repos?: { name: string; pushedAt: string }[] };
-      const at = a.connectedAt > startsAt ? a.connectedAt : startsAt;
-      if (a.provider === "GITHUB") {
-        add("github", `@${a.handle}`, at);
-        for (const r of data.repos ?? []) if (inSeason(new Date(r.pushedAt))) add("github_repos", r.name, new Date(r.pushedAt));
-      } else add("codeforces", `${a.handle}, rating ${data.rating ?? 0}`, at, Math.floor((data.rating ?? 0) / 15));
+      const p = platformById(a.provider);
+      if (p && p.tracks.includes(user.track) && accountCounts(a, season)) add("platform", `${p.name}, ${showValue(p, a.value)}${isTiered(p) ? "" : ` ${p.metric}`}`, a.connectedAt > startsAt ? a.connectedAt : startsAt, platformPoints(p, a.value));
     }
   }
 
@@ -79,7 +79,7 @@ export async function explainScore(userId: string) {
   const rules = RULES.filter((r) => !r.track || r.track === user.track).map((r) => {
     const mine = lines.filter((l) => l.rule === r.id);
     const earned = mine.reduce((n, l) => n + l.points, 0);
-    return { ...r, improve: r.id === "codeforces" && earned ? "Raise your rating, then update it in settings" : r.improve, earned, remaining: r.cap - earned, lines: mine.map((l) => ({ label: l.label, points: l.points, at: l.occurredAt })) };
+    return { ...r, earned, remaining: r.cap - earned, lines: mine.map((l) => ({ label: l.label, points: l.points, at: l.occurredAt })) };
   });
   return { season, score: lines.reduce((n, l) => n + l.points, 0), rules };
 }

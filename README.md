@@ -1,6 +1,6 @@
 # Rankerrrz
 
-A web app where college developers and designers show their work, earn ranks from verified proof and find teammates.
+A web app where college developers and designers bring their ranks from fifteen platforms into one profile and one leaderboard, show their work and find teammates.
 
 React, TypeScript, Vite and Tailwind in `client/`. Node.js, Express, PostgreSQL and Prisma in `server/`. Code used by both, such as scoring rules, validation and emblems, is in `shared/`.
 
@@ -40,7 +40,7 @@ One process serves the API and the website on `PORT`. Set `NODE_ENV=production`,
 | Connect GitHub | `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` from a GitHub OAuth app. Callback: `{APP_URL}/api/connect/github/callback` |
 | AI feedback | `AI_API_KEY`, `AI_MODEL`, and `AI_BASE_URL` for a provider other than OpenAI |
 
-Codeforces needs no key.
+Codeforces, Codewars, GitHub, Stack Overflow and DEV work without a key: members prove ownership by putting a one-time code on their profile, and the server reads it through the official API. GitHub keys replace the code with a sign-in button. The other ten platforms have no official API this app may use, so members send their number and a mentor confirms it at `/mentor`. Add or change platforms in `shared/platforms.ts`.
 
 ## Demo account
 

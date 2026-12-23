@@ -1,6 +1,8 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyCaps, RULES, seasonFor } from "../../shared/scoring";
+import { BADGES, badgeArt } from "../../shared/badges";
+import { PLATFORM_MAX, platformById, platformPoints, PLATFORMS } from "../../shared/platforms";
 import { TIERS, tierFor, tierProgress } from "../../shared/ranks";
 import { creditsMarkdown } from "../../shared/credits";
 import { readFileSync } from "node:fs";
@@ -17,11 +19,22 @@ const board = async (path: string, c?: Client) => (await (c ? c.get(path) : requ
 
 describe("rules", () => {
   it("places scores in tiers", () => {
-    expect(tierFor(0).id).toBe("recruit");
+    expect(tierFor(0).id).toBe("stardust");
     for (const t of TIERS) expect(tierFor(t.min).id).toBe(t.id);
-    expect(tierProgress(105)).toMatchObject({ percent: 50, toNext: 45 });
+    expect(tierProgress(175)).toMatchObject({ percent: 50, toNext: 75 });
     expect(tierProgress(5000).next).toBeNull();
   });
+  it("values platforms by level, never above the limit", () => {
+    for (const p of PLATFORMS) {
+      const points = [0, ...p.levels.map((l) => l[0]), 1e9].map((v) => platformPoints(p, v));
+      expect(points).toEqual([...points].sort((a, b) => a - b));
+      expect(points.at(-1)).toBe(p.levels.at(-1)![2]);
+      expect(points.at(-1)).toBeLessThanOrEqual(PLATFORM_MAX);
+    }
+    expect(platformPoints(platformById("codeforces")!, 1500)).toBe(110);
+    expect(platformPoints(platformById("kaggle")!, 2)).toBe(130);
+  });
+  it("draws every badge at every level", () => { for (const b of BADGES) for (const l of [0, 1, 2, 3]) expect(badgeArt(b.id, l)).toContain("<path"); });
   it("caps each rule", () => {
     const at = new Date();
     const lines = applyCaps(Array.from({ length: 7 }, () => ({ rule: "project_published" as const, label: "p", points: 10, occurredAt: at })));
@@ -117,12 +130,14 @@ describe("leaderboards", () => {
     await c.patch("/me/privacy", { sections });
     const seen = await board(`/u/${c.username}`);
     expect(seen.projects).toEqual([]);
-    expect(seen.sections.map((s: any) => s.id)).toEqual(["accounts", "seasons", "achievements", "skills", "highlights"]);
+    expect(seen.sections.map((s: any) => s.id)).toEqual(["seasons", "achievements", "skills", "highlights", "badges", "accounts"]);
     expect((await c.get(`/u/${c.username}`)).body.projects).toHaveLength(1);
   });
   it("freezes ranks when a season ends and ranks improvement in the next one", async () => {
     const skills = [{ name: "Fortran", level: 60 }];
     const [a, b] = [await student({ skills }), await student({ skills })];
+    // Sample data from another test file can leave a more recent past season behind, which would be compared instead.
+    await db.season.deleteMany({ where: { closedAt: { not: null } } });
     const past = await db.season.create({ data: { slug: "2020-spring", name: "Spring 2020", startsAt: new Date("2020-01-01"), endsAt: new Date("2020-07-01") } });
     for (const c of [a, b]) await db.user.update({ where: { username: c.username }, data: { createdAt: new Date("2020-02-01") } });
     for (let i = 0; i < 3; i++) await published(b);

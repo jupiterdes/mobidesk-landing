@@ -23,10 +23,10 @@ export default function Challenges() {
         return (
           <>
             {live.length ? <div className="grid gap-4 lg:grid-cols-2">{live.map((c) => (
-              <article key={c.id} className={`cut relative flex flex-col p-6 md:p-8 ${c.kind === "CODING" ? "bg-red text-navy" : "bg-bone text-navy"}`}>
-                <p className="label flex justify-between text-xl"><span>{c.kind === "CODING" ? "Coding" : "Design"}</span><span>{left(c.endsAt)}</span></p>
-                <h2 className="mt-10 text-6xl md:text-8xl"><Link to={`/challenges/${c.id}${sample.suffix}`} className="after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-8 focus-visible:after:outline-navy">{c.title}</Link></h2>
-                <p className="mt-4 line-clamp-3 max-w-[52ch] text-lg">{c.brief}</p><p className="label mt-auto pt-8 text-xl">{c.entries} {c.entries === 1 ? "entry" : "entries"}</p>
+              <article key={c.id} className="relative flex flex-col rounded-lg bg-panel p-6 hover:bg-line md:p-8">
+                <p className="label flex justify-between text-lg"><span>{c.kind === "CODING" ? "Coding" : "Design"}</span><span>{left(c.endsAt)}</span></p>
+                <h2 className="mt-10 text-3xl md:text-4xl"><Link to={`/challenges/${c.id}${sample.suffix}`} className="after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-8 focus-visible:after:outline-ice">{c.title}</Link></h2>
+                <p className="mt-4 line-clamp-3 max-w-[52ch] text-lg">{c.brief}</p><p className="label mt-auto pt-8 text-lg">{c.entries} {c.entries === 1 ? "entry" : "entries"}</p>
               </article>
             ))}</div> : <Empty title="Between challenges">New briefs open every Monday.</Empty>}
             {later.length > 0 && <Past title="Scheduled" list={later} suffix={sample.suffix} />}
@@ -39,8 +39,8 @@ export default function Challenges() {
   );
 }
 const Past = ({ title, list, suffix }: { title: string; list: ChallengeCard[]; suffix: string }) => (
-  <section className="mt-16"><h2 className="mb-4 text-5xl">{title}</h2><ul>{list.map((c) => (
-    <li key={c.id} className="relative grid gap-x-8 gap-y-2 border-t border-line py-5 hover:bg-panel md:grid-cols-12 md:items-baseline"><h3 className="text-3xl md:col-span-5"><Link to={`/challenges/${c.id}${suffix}`} className="after:absolute after:inset-0">{c.title}</Link></h3><span className="label text-grey md:col-span-2">{c.kind === "CODING" ? "Coding" : "Design"}, {c.entries} {c.entries === 1 ? "entry" : "entries"}</span><span className="md:col-span-5">{c.phase === "upcoming" ? `Opens ${new Date(c.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : c.winners.length ? c.winners.map((w) => `${PLACE[w.place]}: ${w.user.name}`).join(", ") : <span className="text-grey">{c.entries ? "Winners not picked yet" : "No entries"}</span>}</span></li>
+  <section className="mt-16"><h2 className="mb-4 text-2xl">{title}</h2><ul>{list.map((c) => (
+    <li key={c.id} className="relative grid gap-x-8 gap-y-2 border-t border-line py-5 hover:bg-panel md:grid-cols-12 md:items-baseline"><h3 className="text-lg md:col-span-5"><Link to={`/challenges/${c.id}${suffix}`} className="after:absolute after:inset-0">{c.title}</Link></h3><span className="label text-dust md:col-span-2">{c.kind === "CODING" ? "Coding" : "Design"}, {c.entries} {c.entries === 1 ? "entry" : "entries"}</span><span className="md:col-span-5">{c.phase === "upcoming" ? `Opens ${new Date(c.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}` : c.winners.length ? c.winners.map((w) => `${PLACE[w.place]}: ${w.user.name}`).join(", ") : <span className="text-dust">{c.entries ? "Winners not picked yet" : "No entries"}</span>}</span></li>
   ))}</ul></section>
 );
 function ChallengeForm() {

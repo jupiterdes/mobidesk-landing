@@ -37,10 +37,10 @@ function Form({ project: p, kind }: { project?: Project; kind: Track }) {
   );
   const image = (key: "coverId" | "beforeId" | "afterId", label: string) => (
     <div className="grid content-start gap-2">
-      <p className="label text-lg">{label}</p>
+      <p className="label text-base">{label}</p>
       {v[key] && <img src={previews[v[key]]} alt="" className="aspect-[3/2] w-full bg-panel object-cover" />}
       <div className="flex flex-wrap gap-2"><UploadButton label={v[key] ? "Replace" : "Choose image"} disabled={demo} onDone={(u) => { setPreviews((x) => ({ ...x, [u.id]: u.url })); f.set(key, u.id); }} />{v[key] && <Button small aria-label={`Remove ${label}`} onClick={() => f.set(key, null)}>Remove</Button>}</div>
-      {f.error(key) && <p className="font-medium text-red">{f.error(key)}</p>}
+      {f.error(key) && <p className="font-medium text-coral">{f.error(key)}</p>}
     </div>
   );
   const group = "grid gap-5 border-t border-line py-8";
@@ -49,7 +49,7 @@ function Form({ project: p, kind }: { project?: Project; kind: Track }) {
       <PageHead title={p ? "Edit project" : "New project"}>{p?.verified ? "Saving changes removes the verification, because a mentor approved the current version." : "It is saved as a draft first. You decide when to publish."}</PageHead>
       <form {...f.form} className="wrap"><div className="max-w-[860px]">
         <div className={group}>
-          <fieldset><legend className="label mb-2 text-lg">Type</legend><div className="flex flex-wrap gap-x-8">{([["DEVELOPER", "Development project"], ["DESIGNER", "Design case study"]] as const).map(([k, t]) => <label key={k} className="label flex min-h-11 items-center gap-2.5 text-lg"><input type="radio" name="kind" className="size-5" checked={v.kind === k} onChange={() => f.set("kind", k)} />{t}</label>)}</div></fieldset>
+          <fieldset><legend className="label mb-2 text-base">Type</legend><div className="flex flex-wrap gap-x-8">{([["DEVELOPER", "Development project"], ["DESIGNER", "Design case study"]] as const).map(([k, t]) => <label key={k} className="label flex min-h-11 items-center gap-2.5 text-base"><input type="radio" name="kind" className="size-5" checked={v.kind === k} onChange={() => f.set("kind", k)} />{t}</label>)}</div></fieldset>
           {text("title", "Title")}{text("summary", "Summary", "One sentence: what it does and for whom.")}{text("role", "Your role", "What you did yourself, for example Backend and deployment.")}
           <Field label={design ? "Tools" : "Stack"} hint="Separate with commas." error={f.error("stack")}><Input value={stack} onChange={(e) => { setStack(e.target.value); f.set("stack", e.target.value.split(",").map((s) => s.trim()).filter(Boolean)); }} /></Field>
         </div>
@@ -61,10 +61,10 @@ function Form({ project: p, kind }: { project?: Project; kind: Track }) {
           {text("outcome", "Outcome", "What changed. Include what did not work.", true)}
         </div>
         <div className={group}>
-          <h2 className="text-4xl">Images</h2>
-          <p className="text-grey">{demo ? "Uploads are switched off in the demo account." : "JPG, PNG or WebP, up to 5 MB each."}</p>
+          <h2 className="text-xl">Images</h2>
+          <p className="text-dust">{demo ? "Uploads are switched off in the demo account." : "JPG, PNG or WebP, up to 5 MB each."}</p>
           <div className="grid gap-6 sm:grid-cols-3">{image("coverId", "Cover")}{design && image("beforeId", "Before")}{design && image("afterId", "After")}</div>
-          <div><p className="label mb-2 text-lg">Gallery</p>
+          <div><p className="label mb-2 text-base">Gallery</p>
             <ul className="mb-3 grid gap-4">{v.images.map((img, i) => (
               <li key={img.uploadId} className="grid items-start gap-3 sm:grid-cols-[160px_1fr_auto]"><img src={previews[img.uploadId]} alt="" className="aspect-[3/2] w-full bg-panel object-cover" />
                 <Field label="Description" hint="Shown as the caption and read by screen readers." error={f.error(`images.${i}.alt`)}><Input value={img.alt} onChange={(e) => f.set("images", v.images.map((x, n) => (n === i ? { ...x, alt: e.target.value } : x)))} /></Field>

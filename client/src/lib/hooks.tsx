@@ -19,7 +19,7 @@ export function useSignIn() {
   };
 }
 
-export const useTitle = (title: string) => useEffect(() => { document.title = title === "Rankerrrz" ? "Rankerrrz: rank what you build" : `${title} | Rankerrrz`; }, [title]);
+export const useTitle = (title: string) => useEffect(() => { document.title = title === "Rankerrrz" ? "Rankerrrz: every rank in one orbit" : `${title} | Rankerrrz`; }, [title]);
 
 /** Scrolls to #anchors that only exist once data has loaded. */
 export function useHash(ready: boolean) {
@@ -42,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Notes.Provider value={show}>
       {children}
       <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-4 z-50 grid gap-2 sm:left-auto sm:w-96">
-        {notes.map((n) => <p key={n.id} className={`wipe border-l-4 bg-bone px-4 py-3 font-medium text-navy ${n.ok ? "border-teal" : "border-red"}`}>{n.text}</p>)}
+        {notes.map((n) => <p key={n.id} className={`rise rounded-md border bg-panel px-4 py-3 font-medium ${n.ok ? "border-aurora" : "border-coral"}`}>{n.text}</p>)}
       </div>
     </Notes.Provider>
   );
