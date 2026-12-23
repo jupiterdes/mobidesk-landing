@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-red: #ff4655;
+  --color-navy: #0f1923;
+  --color-panel: #1b2733;
+  --color-line: #2a3947;
+  --color-bone: #ece8e1;
+  --color-grey: #8b978f;
+  --color-teal: #17dea6;
+  --font-head: "Teko", "Arial Narrow", sans-serif;
+  --font-label: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", Arial, sans-serif;
+  --radius-*: initial;
+  --shadow-*: initial;
+}
+
+@layer base {
+  html { background: var(--color-navy); color: var(--color-bone); color-scheme: dark; scroll-padding-top: 6rem; }
+  body { font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.55; min-width: 320px; }
+  h1, h2, h3, .head { font-family: var(--font-head); font-weight: 600; text-transform: uppercase; line-height: 0.86; letter-spacing: 0; text-wrap: balance; overflow-wrap: anywhere; }
+  :focus-visible { outline: 2px solid var(--color-bone); outline-offset: 3px; }
+  ::selection { background: var(--color-red); color: var(--color-navy); }
+  button:not(:disabled), summary, label:has(input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
+  img { max-width: 100%; }
+}
+
+@layer components {
+  .cut { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+  .label { font-family: var(--font-label); font-weight: 600; line-height: 1.25; }
+  .wrap { width: 100%; max-width: 1320px; margin-inline: auto; padding-inline: 1rem; }
+
+  /* Outlined frame with clipped corners. The outer box is the border, ::before the face, ::after the fill. */
+  .btn {
+    --edge: var(--color-grey);
+    --face: var(--color-navy);
+    --shape: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px));
+    position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    min-height: 46px; padding: 0.55rem 1.35rem; overflow: hidden; background: var(--edge); clip-path: var(--shape);
+    color: var(--color-bone); font-family: var(--font-label); font-weight: 600; font-size: 1.125rem; line-height: 1.1; text-align: center; text-decoration: none;
+    transition: color 120ms 40ms;
+  }
+  .btn::before, .btn::after { content: ""; position: absolute; inset: 1.5px; z-index: -2; background: var(--face); clip-path: var(--shape); }
+  .btn::after { z-index: -1; inset: 0; background: var(--color-red); clip-path: polygon(0 0, 0 0, -30% 100%, 0 100%); transition: clip-path 200ms ease-out; }
+  .btn-primary { --edge: var(--color-red); }
+  .btn-primary::before { border-left: 7px solid var(--color-red); }
+  .btn-small { min-height: 38px; padding: 0.35rem 0.95rem; font-size: 1rem; }
+  .btn:hover:not(:disabled), .btn:focus-visible { color: var(--color-navy); }
+  .btn:hover:not(:disabled)::after, .btn:focus-visible::after { clip-path: polygon(0 0, 130% 0, 100% 100%, 0 100%); }
+  .btn:focus-visible { outline: 2px solid var(--color-navy); outline-offset: -6px; }
+  .btn:disabled { color: var(--color-grey); --edge: var(--color-line); }
+  .btn:disabled::before { border-color: var(--color-line); }
+
+  .field { width: 100%; min-height: 46px; padding: 0.6rem 0.8rem; background: var(--color-panel); border: 1px solid var(--color-grey); color: var(--color-bone); font: inherit; }
+  textarea.field { min-height: 7rem; resize: vertical; display: block; }
+  .field::placeholder { color: var(--color-grey); }
+  .field:focus-visible { outline: 2px solid var(--color-bone); outline-offset: 0; }
+  .field[aria-invalid="true"] { border-color: var(--color-red); box-shadow: inset 4px 0 0 var(--color-red); }
+  .field:disabled { color: var(--color-grey); border-style: dashed; }
+  input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--color-red); }
+
+  .link { color: var(--color-bone); text-decoration: underline; text-decoration-color: var(--color-red); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .link:hover { background: var(--color-red); color: var(--color-navy); text-decoration-color: var(--color-red); }
+
+  /* Four corner marks around the main object on a page. */
+  .brackets { position: relative; }
+  .brackets::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border: 2px solid var(--color-bone);
+    mask: conic-gradient(at 18px 18px, #0000 75%, #000 0) 0 0 / calc(100% - 18px) calc(100% - 18px);
+  }
+
+  dialog::backdrop { background: rgb(15 25 35 / 0.86); }
+  .wipe { animation: wipe 220ms ease-out; }
+  @keyframes wipe { from { clip-path: polygon(0 0, 0 0, -20% 100%, 0 100%); } to { clip-path: polygon(0 0, 120% 0, 100% 100%, 0 100%); } }
+  .scan { background: linear-gradient(100deg, var(--color-panel) 45%, var(--color-line) 45% 55%, var(--color-panel) 55%) 100% 0 / 300% 100%; animation: scan 1.2s linear infinite; }
+  @keyframes scan { to { background-position: 0 0; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

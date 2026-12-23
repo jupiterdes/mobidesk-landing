@@ -1,0 +1,5 @@
+crosshair.png  - from "Starter Kit FPS" by Kenney, https://github.com/KenneyNL/Starter-Kit-FPS
+selector.png   - from "Starter Kit City Builder" by Kenney, https://github.com/KenneyNL/Starter-Kit-City-Builder
+
+Both READMEs state that the sprites are CC0 licensed:
+https://creativecommons.org/publicdomain/zero/1.0/

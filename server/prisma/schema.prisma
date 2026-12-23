@@ -1,0 +1,531 @@
+generator client {
+  provider   = "prisma-client"
+  output     = "../src/generated"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+  ADMIN
+}
+
+enum Track {
+  DEVELOPER
+  DESIGNER
+}
+
+enum Visibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum Board {
+  OVERALL
+  COLLEGE
+  BATCH
+  SKILL
+  IMPROVED
+}
+
+enum ProjectStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum MemberStatus {
+  INVITED
+  ACCEPTED
+}
+
+enum ReviewKind {
+  PROJECT
+  ACHIEVEMENT
+  PORTFOLIO
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Provider {
+  GITHUB
+  CODEFORCES
+}
+
+enum TokenKind {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+  CHANGE_EMAIL
+  OAUTH_STATE
+  CODEFORCES
+}
+
+enum TeamStatus {
+  OPEN
+  CLOSED
+}
+
+enum RequestKind {
+  APPLICATION
+  INVITE
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum ChallengeKind {
+  CODING
+  DESIGN
+}
+
+enum ContactStatus {
+  UNCONFIRMED
+  DELIVERED
+}
+
+model College {
+  id       String  @id @default(cuid())
+  name     String
+  slug     String  @unique
+  isSample Boolean @default(false)
+  users    User[]
+}
+
+model User {
+  id               String     @id @default(cuid())
+  email            String     @unique
+  passwordHash     String
+  role             Role       @default(STUDENT)
+  username         String?    @unique
+  name             String
+  headline         String     @default("")
+  bio              String     @default("")
+  track            Track      @default(DEVELOPER)
+  collegeId        String?
+  college          College?   @relation(fields: [collegeId], references: [id])
+  batch            Int?
+  course           String     @default("")
+  banner           String     @default("slabs")
+  avatarId         String?    @unique
+  avatar           Upload?    @relation("Avatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  visibility       Visibility @default(PUBLIC)
+  showCollege      Boolean    @default(true)
+  showAccounts     Boolean    @default(true)
+  openToRecruiters Boolean    @default(false)
+  sections         Json
+  leftBoards       Board[]    @default([])
+  isSample         Boolean    @default(false)
+  isDemo           Boolean    @default(false)
+  emailVerifiedAt  DateTime?
+  onboardedAt      DateTime?
+  suspendedAt      DateTime?
+  createdAt        DateTime   @default(now())
+
+  sessions             Session[]
+  tokens               Token[]
+  uploads              Upload[]           @relation("Uploads")
+  skills               UserSkill[]
+  projects             Project[]          @relation("Owner")
+  projectsVerified     Project[]          @relation("ProjectVerifier")
+  memberships          ProjectMember[]
+  achievements         Achievement[]      @relation("Achiever")
+  achievementsVerified Achievement[]      @relation("AchievementVerifier")
+  reviews              Review[]           @relation("Submitter")
+  reviewsDone          Review[]           @relation("Reviewer")
+  accounts             ConnectedAccount[]
+  endorsementsIn       Endorsement[]      @relation("EndorsedTo")
+  endorsementsOut      Endorsement[]      @relation("EndorsedFrom")
+  scoreLines           ScoreLine[]
+  seasonScores         SeasonScore[]
+  teams                Team[]
+  slots                TeamSlot[]
+  teamRequests         TeamRequest[]
+  challenges           Challenge[]
+  entries              ChallengeEntry[]   @relation("Entrant")
+  picks                ChallengeEntry[]   @relation("Picker")
+  contacts             ContactRequest[]
+  audits               AuditLog[]
+
+  @@index([track, isSample])
+  @@index([collegeId])
+  @@index([batch])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId])
+}
+
+model Token {
+  id        String    @id @default(cuid())
+  kind      TokenKind
+  hash      String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data      Json?
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([userId, kind])
+}
+
+model Upload {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation("Uploads", fields: [ownerId], references: [id], onDelete: Cascade)
+  url       String
+  width     Int
+  height    Int
+  bytes     Int
+  createdAt DateTime @default(now())
+
+  avatarOf  User?            @relation("Avatar")
+  coverOf   Project[]        @relation("Cover")
+  beforeOf  Project[]        @relation("Before")
+  afterOf   Project[]        @relation("After")
+  galleries ProjectImage[]
+  entries   ChallengeEntry[]
+}
+
+model Skill {
+  id           String        @id @default(cuid())
+  name         String
+  slug         String        @unique
+  track        Track
+  users        UserSkill[]
+  endorsements Endorsement[]
+}
+
+model UserSkill {
+  userId  String
+  skillId String
+  level   Int
+  order   Int    @default(0)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill   Skill  @relation(fields: [skillId], references: [id])
+
+  @@id([userId, skillId])
+  @@index([skillId])
+}
+
+model Endorsement {
+  id        String   @id @default(cuid())
+  fromId    String
+  toId      String
+  skillId   String
+  projectId String
+  createdAt DateTime @default(now())
+  from      User     @relation("EndorsedFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to        User     @relation("EndorsedTo", fields: [toId], references: [id], onDelete: Cascade)
+  skill     Skill    @relation(fields: [skillId], references: [id])
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId, skillId])
+}
+
+model Project {
+  id           String        @id @default(cuid())
+  ownerId      String
+  owner        User          @relation("Owner", fields: [ownerId], references: [id], onDelete: Cascade)
+  kind         Track
+  title        String
+  summary      String
+  description  String        @default("")
+  role         String        @default("")
+  stack        String[]      @default([])
+  liveUrl      String?
+  repoUrl      String?
+  prototypeUrl String?
+  problem      String        @default("")
+  process      String        @default("")
+  outcome      String        @default("")
+  coverId      String?
+  cover        Upload?       @relation("Cover", fields: [coverId], references: [id], onDelete: SetNull)
+  beforeId     String?
+  before       Upload?       @relation("Before", fields: [beforeId], references: [id], onDelete: SetNull)
+  afterId      String?
+  after        Upload?       @relation("After", fields: [afterId], references: [id], onDelete: SetNull)
+  status       ProjectStatus @default(DRAFT)
+  pin          Int?
+  publishedAt  DateTime?
+  verifiedAt   DateTime?
+  verifiedById String?
+  verifiedBy   User?         @relation("ProjectVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  hiddenAt     DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  images       ProjectImage[]
+  members      ProjectMember[]
+  reviews      Review[]
+  endorsements Endorsement[]
+  feedback     AiFeedback[]
+
+  @@index([ownerId, status])
+}
+
+model ProjectImage {
+  id        String  @id @default(cuid())
+  projectId String
+  uploadId  String
+  alt       String
+  order     Int
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  upload    Upload  @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model ProjectMember {
+  projectId String
+  userId    String
+  role      String
+  status    MemberStatus @default(INVITED)
+  createdAt DateTime     @default(now())
+  project   Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId, status])
+}
+
+model Achievement {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation("Achiever", fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  issuer       String
+  date         DateTime
+  evidenceUrl  String?
+  description  String    @default("")
+  verifiedAt   DateTime?
+  verifiedById String?
+  verifiedBy   User?     @relation("AchievementVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+  reviews      Review[]
+
+  @@index([userId])
+}
+
+model Review {
+  id            String       @id @default(cuid())
+  kind          ReviewKind
+  userId        String
+  user          User         @relation("Submitter", fields: [userId], references: [id], onDelete: Cascade)
+  projectId     String?
+  project       Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  achievementId String?
+  achievement   Achievement? @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  portfolioUrl  String?
+  note          String       @default("")
+  status        ReviewStatus @default(PENDING)
+  score         Int?
+  feedback      String       @default("")
+  reviewerId    String?
+  reviewer      User?        @relation("Reviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  decidedAt     DateTime?
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model ConnectedAccount {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider    Provider
+  externalId  String
+  handle      String
+  data        Json
+  connectedAt DateTime @default(now())
+  refreshedAt DateTime @default(now())
+
+  @@unique([provider, externalId])
+  @@unique([userId, provider])
+}
+
+model Season {
+  id       String        @id @default(cuid())
+  slug     String        @unique
+  name     String
+  startsAt DateTime
+  endsAt   DateTime
+  closedAt DateTime?
+  scores   SeasonScore[]
+  lines    ScoreLine[]
+}
+
+/// One row per scoring fact. Rebuilt from source records, never edited by hand.
+model ScoreLine {
+  id         String   @id @default(cuid())
+  userId     String
+  seasonId   String
+  rule       String
+  label      String
+  points     Int
+  verified   Boolean
+  occurredAt DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  season     Season   @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+
+  @@index([userId, seasonId])
+}
+
+model SeasonScore {
+  userId     String
+  seasonId   String
+  track      Track
+  score      Int      @default(0)
+  /// Position frozen when the season closes. Null while the season runs.
+  finalRank  Int?
+  finalTotal Int?
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  season     Season   @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, seasonId])
+  @@index([seasonId, track, score])
+}
+
+model Team {
+  id        String        @id @default(cuid())
+  ownerId   String
+  owner     User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  pitch     String
+  goal      String        @default("")
+  status    TeamStatus    @default(OPEN)
+  createdAt DateTime      @default(now())
+  slots     TeamSlot[]
+  requests  TeamRequest[]
+}
+
+model TeamSlot {
+  id       String        @id @default(cuid())
+  teamId   String
+  role     String
+  skill    String        @default("")
+  order    Int
+  userId   String?
+  team     Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user     User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  requests TeamRequest[]
+
+  @@unique([teamId, userId])
+}
+
+model TeamRequest {
+  id        String        @id @default(cuid())
+  kind      RequestKind
+  teamId    String
+  slotId    String
+  userId    String
+  message   String        @default("")
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  team      Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  slot      TeamSlot      @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([teamId, status])
+}
+
+model Challenge {
+  id           String           @id @default(cuid())
+  /// Set for the automatic weekly briefs so the scheduler never adds one twice.
+  slug         String?          @unique
+  kind         ChallengeKind
+  title        String
+  brief        String
+  requirements String[]
+  startsAt     DateTime
+  endsAt       DateTime
+  createdById  String?
+  createdBy    User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  isSample     Boolean          @default(false)
+  entries      ChallengeEntry[]
+
+  @@index([startsAt])
+}
+
+model ChallengeEntry {
+  id          String    @id @default(cuid())
+  challengeId String
+  userId      String
+  title       String
+  url         String
+  notes       String    @default("")
+  imageId     String?
+  placement   Int?
+  pickedById  String?
+  pickedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user        User      @relation("Entrant", fields: [userId], references: [id], onDelete: Cascade)
+  image       Upload?   @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  pickedBy    User?     @relation("Picker", fields: [pickedById], references: [id], onDelete: SetNull)
+
+  @@unique([challengeId, userId])
+}
+
+model AiFeedback {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  model     String
+  content   Json
+  createdAt DateTime @default(now())
+}
+
+model ContactRequest {
+  id          String        @id @default(cuid())
+  toId        String
+  to          User          @relation(fields: [toId], references: [id], onDelete: Cascade)
+  name        String
+  company     String
+  email       String
+  message     String
+  status      ContactStatus @default(UNCONFIRMED)
+  confirmHash String?       @unique
+  expiresAt   DateTime
+  createdAt   DateTime      @default(now())
+
+  @@index([toId, status])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  target    String
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model AppState {
+  key   String @id
+  value String
+}
