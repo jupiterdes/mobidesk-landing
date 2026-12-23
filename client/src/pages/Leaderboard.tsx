@@ -34,7 +34,7 @@ export default function Leaderboard() {
   return (
     <>
       <PageHead title="Leaderboard" aside={!me?.isSample && demoOn && <Button small onClick={() => { setPage(1); setParams(sample ? {} : { sample: "1" }); }}>{sample ? "Show the real board" : "Show sample board"}</Button>}>
-        {board.data ? `${board.data.season.name}${board.data.season.closed ? ", final standings" : ""}. ` : ""}{platform ? `Ranked by ${platform.metric} on ${platform.name}.` : improved ? "Ranked by points gained since last season." : "Ranked by every connected account and verified work combined."}
+        {board.data ? `${board.data.season.name}${board.data.season.closed ? ", final standings" : ""}. ` : ""}{platform ? `Ranked by ${platform.metric} on ${platform.name}.` : improved ? "Ranked by points gained since last season." : "Every connected account and verified project, added up."}
       </PageHead>
       <div className="wrap">
         <div className="grid items-end gap-x-4 gap-y-3 md:grid-cols-[auto_minmax(0,1fr)_16rem]">
@@ -47,8 +47,8 @@ export default function Leaderboard() {
             <optgroup label="One platform">{filters.data?.platforms.map((id) => <option key={id} value={id}>{platformById(id)!.name}</option>)}</optgroup>
           </Select></Field>
         </div>
-        <details className="mb-6 mt-3" open={narrowed > 0 || undefined}>
-          <summary className="label inline-flex min-h-11 items-center text-dust hover:text-star">College, batch, skill and season{narrowed > 0 && ` (${narrowed} chosen)`}</summary>
+        <details className="mb-8 mt-3" open={narrowed > 0 || undefined}>
+          <summary className="label inline-flex min-h-11 items-center text-dust hover:text-star">Filter by college, batch, skill or season{narrowed > 0 && ` (${narrowed} chosen)`}</summary>
           <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {pick("college", "College", "All colleges", (filters.data?.colleges ?? []).map((c) => [c.slug, c.name]))}
             {pick("batch", "Batch", "All batches", (filters.data?.batches ?? []).map((b) => [String(b), String(b)]))}

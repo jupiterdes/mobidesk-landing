@@ -68,7 +68,7 @@ export const Person = ({ of, sub }: { of: Card; sub?: ReactNode }) => (
 export const PageHead = ({ title, children, aside }: { title: string; children?: ReactNode; aside?: ReactNode }) => (
   <header className="wrap grid gap-6 pb-8 pt-10 md:grid-cols-12 md:items-end md:pt-14">
     <div className="md:col-span-8">
-      <h1 className="text-3xl md:text-4xl">{title}</h1>
+      <h1 className="text-4xl md:text-5xl">{title}</h1>
       {children && <div className="mt-3 max-w-[58ch] text-dust">{children}</div>}
     </div>
     {aside && <div className="flex flex-wrap gap-3 md:col-span-4 md:justify-end">{aside}</div>}

@@ -50,7 +50,7 @@ function ProfileForm({ s }: { s: S }) {
         </div>
         <Field label="Headline" error={f.error("headline")}><Input value={v.headline} onChange={(e) => f.set("headline", e.target.value)} /></Field>
         <Field label="About you" error={f.error("bio")}><Area value={v.bio} onChange={(e) => f.set("bio", e.target.value)} /></Field>
-        <fieldset><legend className="label mb-2 text-base">Banner</legend><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Object.entries(BANNERS).map(([id, b]) => <label key={id} className="block border-4 border-line has-checked:border-sun has-focus-visible:outline-2 has-focus-visible:outline-star"><input type="radio" name="banner" className="sr-only" checked={v.banner === id} onChange={() => f.set("banner", id)} /><Banner id={id} className="block aspect-[3/1] w-full" /><span className="label block bg-panel px-2 py-1">{b.name}</span></label>)}</div></fieldset>
+        <fieldset><legend className="label mb-2 text-base">Banner</legend><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Object.entries(BANNERS).map(([id, b]) => <label key={id} className="block overflow-hidden rounded-md border-2 border-line has-checked:border-star has-focus-visible:outline-2 has-focus-visible:outline-star"><input type="radio" name="banner" className="sr-only" checked={v.banner === id} onChange={() => f.set("banner", id)} /><Banner id={id} className="block aspect-[3/1] w-full" /><span className="label block bg-panel px-2 py-1">{b.name}</span></label>)}</div></fieldset>
         <SkillEditor value={v.skills ?? []} onChange={(x) => f.set("skills", x)} error={f.error("skills")} />
         <Save f={f} />
       </form>

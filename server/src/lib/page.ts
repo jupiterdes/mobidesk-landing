@@ -15,7 +15,7 @@ export const page: RequestHandler = async (req, res) => {
   template ??= readFile(join(env.CLIENT_DIR, "index.html"), "utf8");
   const html = await template.catch(() => ((template = null), null));
   if (!html) return void res.status(503).type("text").send("The client is not built. Run `npm run build`.");
-  let title = `${BRAND}: every rank in one orbit`;
+  let title = `${BRAND}: all your ranks in one place`;
   let about = DEFAULT;
   let image = "/og.png";
   let status = KNOWN.test(req.path) ? 200 : 404;

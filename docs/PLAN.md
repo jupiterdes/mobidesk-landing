@@ -2,34 +2,33 @@
 
 ## 1. Design system
 
-Tokens live in `client/src/index.css`. Drawn assets live in `shared/`, so the website, the PNG cards and the README badge all use the same artwork.
+Tokens live in `client/src/index.css` and, for generated images, in `shared/brand.ts`. Photos live in `client/public/space`, logos in `shared/logos.ts`. The website and the PNG cards use the same files.
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `void` | `#0B1020` | Page |
-| `panel` | `#151C31` | Raised surfaces, inputs |
-| `line` | `#2B3554` | Dividers, orbits, empty bars |
-| `star` | `#F3F0E6` | Text |
-| `dust` | `#9DA7C1` | Secondary text |
-| `sun` | `#FFC857` | The one main action, points, first place |
-| `aurora` | `#6EE0B4` | Verified and success only |
-| `coral` | `#FF8A70` | Errors |
+| `void` | `#000000` | Page. True black, so the photos have no visible edge |
+| `panel` | `#111112` | Raised surfaces, inputs |
+| `line` | `#2A2A2C` | Dividers, empty bars |
+| `star` | `#F5F4F0` | Text and the main button |
+| `dust` | `#A2A1A0` | Secondary text |
+| `sun` | `#EBD5A3` | The one accent, from Saturn's cloud tops: top three, the current user, points |
+| `aurora` | `#8FD6AC` | Verified and success only |
+| `coral` | `#FF9C85` | Errors |
 
-- **Idea:** you are the sun, and every platform you use is a planet around you. The orbit map is the hero and appears on every profile with three or more accounts, where the best platforms are closest and largest.
-- **Logo:** one sun and three planets, for the three r's.
-- **Type:** Unbounded 600 for headings. Onest for everything else.
-- **Shape:** flat circles, 12 and 20px corners, 1px dividers. No glow, blur, gradient or glass.
-- **Stars:** behind the landing hero and the 404 page. On other pages they stay in the side margins, clear of text.
-- **Motion:** planets travel to their place once, in 1.5 seconds. Pages rise 8px. Both are removed under `prefers-reduced-motion`.
-- **Platform marks:** our own planets with initials. No company logos are used.
+- **Idea:** real space, not drawings of it. Photos carry the look and everything around them stays quiet.
+- **Colour:** black, white and one cream. All other colour comes from photos and platform logos.
+- **Type:** Onest only. Size and space make the hierarchy.
+- **Shape:** 6, 10 and 14px corners, 1px dividers, few boxes. No glow, blur or glass. The only gradient is the fade at the bottom of a profile photo.
+- **Motion:** pages fade in over 180ms, removed under `prefers-reduced-motion`.
+- **Platform logos:** the official marks in their own colours, always with the name beside them or read to screen readers. Black marks are shown in white. They name the platform and do not suggest a partnership.
 
 ### Levels
 
-Stardust 0, Meteor 100, Moon 250, Planet 450, Star 750, Nova 1100, Galaxy 1600. Each emblem is a body in space, and its rim gains one lit mark per level.
+Stardust 0, Meteor 100, Moon 250, Planet 450, Star 750, Nova 1100, Galaxy 1600. Each is a round photo of the real thing: Carina Nebula, Bennu, the Moon, Saturn, the Sun, the Crab Nebula and the Whirlpool Galaxy.
 
 ### Badges
 
-Eleven, each in bronze, silver and gold, defined in `shared/badges.ts` and counted by `server/src/lib/badges.ts` from stored records.
+Eleven details from the same photos, each in a bronze, silver or gold frame, defined in `shared/badges.ts` and counted by `server/src/lib/badges.ts` from stored records.
 
 ### Platforms
 

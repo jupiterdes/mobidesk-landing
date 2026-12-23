@@ -2,7 +2,7 @@
 
 A web app where college developers and designers bring their ranks from fifteen platforms into one profile and one leaderboard, show their work and find teammates.
 
-React, TypeScript, Vite and Tailwind in `client/`. Node.js, Express, PostgreSQL and Prisma in `server/`. Code used by both, such as scoring rules, validation and emblems, is in `shared/`.
+React, TypeScript, Vite and Tailwind in `client/`. Node.js, Express, PostgreSQL and Prisma in `server/`. Code used by both, such as scoring rules, validation and platform logos, is in `shared/`.
 
 ## Run it
 

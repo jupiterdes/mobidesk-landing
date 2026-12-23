@@ -100,7 +100,7 @@ try {
     await open(boss, "/login?next=/mentor"); await fill(boss, "Email", env.ADMIN_EMAIL); await fill(boss, "Password", env.ADMIN_PASSWORD); await press(boss, "Log in"); await at(boss, "/mentor");
     await see(boss, "Bus Board"); await fill(boss, "Feedback", "The repository matches the claims."); await press(boss, "Verify"); await see(boss, "Queue is empty");
     await open(user, "/rank"); await see(user, "Mentor-verified projects"); await see(user, "+60");
-    await open(user, "/u/asha-nair"); await see(user, "Verified by Administrator"); await see(user, "70 points");
+    await open(user, "/u/asha-nair"); await see(user, "Verified by Administrator"); await user.waitForFunction(() => /70\s+points/.test(document.querySelector("main header")?.innerText ?? ""), { timeout: 10000 });
   });
   await step("send an account to a mentor and get its points", async () => {
     await open(user, "/accounts"); await user.locator('::-p-aria([name="Connect LeetCode"])').click(); await fill(user, "Username", "asha-codes"); await press(user, "Get a code");

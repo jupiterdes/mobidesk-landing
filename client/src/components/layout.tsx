@@ -45,11 +45,11 @@ export function Layout() {
   const go = useNavigate();
   const logout = async () => { signIn(await api.post<Session>("/auth/logout")); go("/"); };
   const mine = me?.onboarded ? own(me) : [];
-  const item = "label flex min-h-11 items-center px-1 text-dust hover:text-star aria-[current=page]:text-star";
+  const item = "flex min-h-11 items-center px-1 text-dust hover:text-star aria-[current=page]:text-star";
   return (
-    <div className="margins flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col">
       <a href="#main" className="label absolute left-2 top-2 z-50 -translate-y-20 bg-star px-4 py-2 text-void focus:translate-y-0">Skip to content</a>
-      <header className="sticky top-0 z-40 border-b border-line bg-void">
+      <header className="sticky top-0 z-40 bg-void">
         <div className="wrap flex h-16 items-center gap-6">
           <Link to="/" className="flex items-center gap-2" aria-label="Rankerrrz home"><Logo /><span className="head text-lg">Rankerrrz</span></Link>
           <nav aria-label="Main" className="hidden gap-6 lg:flex">{PUBLIC.map(([to, t]) => <NavLink key={to} to={to} aria-current={pathname.startsWith("/leaderboard") && to.startsWith("/leaderboard") ? "page" : undefined} className={item}>{t}</NavLink>)}</nav>
@@ -75,8 +75,8 @@ export function Layout() {
           <p className="wrap label flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-base">Demo account. Everyone here is sample data and it resets every day. <Link to="/signup" className="underline decoration-2 underline-offset-4">Create your own account</Link></p>
         </aside>
       )}
-      <main id="main" tabIndex={-1} className="flex-1 pb-20 outline-none"><div key={pathname} className="rise"><Outlet /></div></main>
-      <footer className="border-t border-line">
+      <main id="main" tabIndex={-1} className="flex-1 pb-28 outline-none"><div key={pathname} className="rise"><Outlet /></div></main>
+      <footer>
         <div className="wrap flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-6">
           <span className="flex items-center gap-2"><Logo size={22} /><span className="head text-base">Rankerrrz</span></span>
           <nav aria-label="Footer" className="label flex flex-wrap gap-x-6 text-base">{[...PUBLIC, ["/credits", "Credits"] as const].map(([to, t]) => <Link key={to} to={to} className="flex min-h-11 items-center hover:underline">{t}</Link>)}</nav>

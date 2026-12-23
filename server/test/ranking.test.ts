@@ -1,11 +1,14 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { applyCaps, RULES, seasonFor } from "../../shared/scoring";
-import { BADGES, badgeArt } from "../../shared/badges";
+import { BANNERS } from "../../shared/banners";
+import { LOGOS } from "../../shared/logos";
+import { BADGES, badgePhoto } from "../../shared/badges";
 import { PLATFORM_MAX, platformById, platformPoints, PLATFORMS } from "../../shared/platforms";
-import { TIERS, tierFor, tierProgress } from "../../shared/ranks";
+import { levelPhoto, TIERS, tierFor, tierProgress } from "../../shared/ranks";
 import { creditsMarkdown } from "../../shared/credits";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { db } from "../src/lib/db";
 import { ensureChallenges } from "../src/lib/jobs";
 import { recomputeScore } from "../src/lib/score";
@@ -34,7 +37,10 @@ describe("rules", () => {
     expect(platformPoints(platformById("codeforces")!, 1500)).toBe(110);
     expect(platformPoints(platformById("kaggle")!, 2)).toBe(130);
   });
-  it("draws every badge at every level", () => { for (const b of BADGES) for (const l of [0, 1, 2, 3]) expect(badgeArt(b.id, l)).toContain("<path"); });
+  it("has a stored photo for every level, badge and banner, and a logo for every platform", () => {
+    for (const f of [...TIERS.map((t) => levelPhoto(t.id)), ...BADGES.map((b) => badgePhoto(b.id)), ...Object.values(BANNERS).map((b) => b.file)]) expect(existsSync(join(import.meta.dirname, "../../client/public/space", f)), f).toBe(true);
+    expect(Object.keys(LOGOS).sort()).toEqual(PLATFORMS.map((p) => p.id).sort());
+  });
   it("caps each rule", () => {
     const at = new Date();
     const lines = applyCaps(Array.from({ length: 7 }, () => ({ rule: "project_published" as const, label: "p", points: 10, occurredAt: at })));

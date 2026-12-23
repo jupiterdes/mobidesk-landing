@@ -1,20 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { emailSchema, loginSchema, registerSchema, resetSchema } from "../../../shared/schemas";
-import { Emblem } from "../components/art";
 import { Button, ButtonLink, Field, FormError, Input } from "../components/ui";
 import { api, type ApiError, type Session } from "../lib/api";
 import { useAction, useConfig, useForm, useMe, useSignIn, useTitle } from "../lib/hooks";
-import { TIERS } from "../../../shared/ranks";
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   useTitle(title);
   return (
-    <div className="wrap grid gap-10 pt-10 md:grid-cols-12 md:pt-16">
-      <div className="md:col-span-7 lg:col-span-6"><h1 className="mb-8 text-3xl md:text-4xl">{title}</h1><div className="max-w-[30rem]">{children}</div></div>
-      <ol aria-hidden className="hidden flex-col items-end justify-end gap-4 self-end md:col-span-5 md:flex lg:col-span-6">
-        {[...TIERS].reverse().map((t, i) => <li key={t.id} className="flex items-center gap-4 border-b border-line pb-4" style={{ width: `${100 - i * 11}%` }}><Emblem tier={t} size={44} /><span className="head text-lg">{t.name}</span></li>)}
-      </ol>
+    <div className="wrap grid gap-x-16 pt-10 md:pt-16 lg:grid-cols-2">
+      <div><h1 className="mb-8 text-4xl md:text-5xl">{title}</h1><div className="max-w-[30rem]">{children}</div></div>
+      <img src="/space/milkyway.jpg" width={1080} height={1365} alt="" className="hidden h-[calc(100dvh-10rem)] min-h-[30rem] w-full rounded-lg object-cover object-bottom lg:block" />
     </div>
   );
 }

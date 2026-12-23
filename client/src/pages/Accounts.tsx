@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { isTiered, PLATFORM_MAX, platformById, platformPoints, PLATFORMS, showValue, type Platform } from "../../../shared/platforms";
 import { claimSchema, handleSchema } from "../../../shared/schemas";
-import { Planet } from "../components/art";
+import { PlatformLogo } from "../components/art";
 import { ConfirmButton } from "../components/dialogs";
 import { AccountList } from "../components/platforms";
 import { Block, Button, Field, FormError, Input, Load, Modal, Out, PageHead, Select } from "../components/ui";
@@ -38,7 +38,7 @@ function Body({ d }: { d: Data }) {
       {d.isDemo && <p className="mb-6 rounded-md bg-panel px-4 py-3">The demo account cannot connect real accounts. Create your own account to try it.</p>}
       {d.accounts.length > 0 && (
         <Block title={`Connected, ${total} points`}>
-          <AccountList list={d.accounts} actions={d.isDemo ? undefined : (a) => { const p = platformById(a.provider)!; return <>
+          <AccountList detail list={d.accounts} actions={d.isDemo ? undefined : (a) => { const p = platformById(a.provider)!; return <>
             {p.mode === "auto" ? <Button small busy={busy} onClick={() => run(() => api.post(`/connect/${p.id}/refresh`), `${p.name} updated.`)}>Update now</Button> : <Button small onClick={() => setAdding(p)}>Send a new number</Button>}
             <ConfirmButton label="Disconnect" title={`Disconnect ${p.name}`} done={`${p.name} disconnected.`} onConfirm={() => api.del(`/connect/${p.id}`)}>The points this account earned are removed from your score.</ConfirmButton>
           </>; }} />
@@ -48,7 +48,7 @@ function Body({ d }: { d: Data }) {
         const r = d.reviews.find((x) => x.provider === p.id);
         return (
           <li key={p.id} className="flex items-center gap-4 border-b border-line py-4">
-            <Planet id={p.id} size={44} />
+            <PlatformLogo id={p.id} />
             <div className="min-w-0 flex-1"><p className="label">{p.name}</p><p className="text-sm text-dust">{r?.status === "PENDING" ? `Waiting for a mentor to confirm ${showValue(p, r.claim)}. Keep ${r.code} on your profile until then.` : r?.feedback ? `Not confirmed: ${r.feedback}` : `Up to ${p.levels.at(-1)![2]} points. ${p.mode === "auto" ? "Updates daily." : "A mentor confirms it."}`}</p></div>
             {!d.isDemo && <Button small aria-label={`Connect ${p.name}`} onClick={() => setAdding(p)}>{r?.status === "PENDING" ? "Send again" : "Connect"}</Button>}
           </li>

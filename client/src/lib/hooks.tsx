@@ -19,7 +19,7 @@ export function useSignIn() {
   };
 }
 
-export const useTitle = (title: string) => useEffect(() => { document.title = title === "Rankerrrz" ? "Rankerrrz: every rank in one orbit" : `${title} | Rankerrrz`; }, [title]);
+export const useTitle = (title: string) => useEffect(() => { document.title = title === "Rankerrrz" ? "Rankerrrz: all your ranks in one place" : `${title} | Rankerrrz`; }, [title]);
 
 /** Scrolls to #anchors that only exist once data has loaded. */
 export function useHash(ready: boolean) {

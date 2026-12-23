@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { SECTION_NAMES, type SectionId } from "../../../shared/schemas";
-import { Banner, Bar, Emblem, OrbitMap, Progress } from "../components/art";
+import { Banner, Bar, Emblem } from "../components/art";
 import { AccountList, BadgeGrid } from "../components/platforms";
 import { ProjectCard } from "../components/project";
 import { Avatar, Button, ButtonAnchor, ButtonLink, date, Empty, Load, Modal, Out, SampleTag, VerifiedTag } from "../components/ui";
@@ -26,29 +26,35 @@ function Page({ p }: { p: P }) {
   const board = `/leaderboard/${user.track === "DEVELOPER" ? "developers" : "designers"}${user.isSample ? "?sample=1" : ""}`;
   return (
     <>
-      <div className="h-36 overflow-hidden sm:h-52"><Banner id={user.banner} className="size-full" /></div>
-      <div className="wrap grid gap-x-14 gap-y-12 lg:grid-cols-[18.5rem_minmax(0,1fr)]">
-        <aside aria-label="About" className="lg:sticky lg:top-20 lg:self-start">
-          <div className="relative -mt-14 w-fit rounded-full bg-void p-1.5"><Avatar of={user} size={112} /></div>
-          <h1 className="mt-4 text-2xl">{user.name}</h1>
-          <p className="mt-1.5">{user.headline || (user.track === "DEVELOPER" ? "Developer" : "Designer")}{user.isSample && <SampleTag className="ml-2" />}</p>
-          {facts.length > 0 && <p className="mt-1 text-sm text-dust">{facts.join(", ")}</p>}
-          <div className="mt-6 flex items-center gap-4"><Emblem tier={st.tier} size={76} /><div><p className="head text-lg">{st.tier.name}</p><p><span className="num text-xl text-sun">{st.score.toLocaleString("en-IN")}</span> points</p></div></div>
-          <div className="mt-4"><Progress score={st.score} /></div>
-          <p className="mt-3">{st.rank ? <Link to={board} className="link"><span className="num">#{st.rank.position}</span> of {st.rank.total}, {st.season}</Link> : <span className="text-dust">Not on the leaderboard</span>}{viewer.isOwner && <Link to="/rank" className="link ml-5">Explain my rank</Link>}</p>
-          {user.bio && <p className="mt-6 max-w-[62ch] text-dust">{user.bio}</p>}
-          <div className="mt-6 flex flex-wrap gap-2.5">
-            <Button small primary={viewer.isOwner} onClick={() => setShare(true)}>Share</Button>
-            {viewer.isOwner && <ButtonLink small to="/settings">Edit profile</ButtonLink>}
-            {user.openToRecruiters && !viewer.isOwner && !user.isSample && <ButtonLink small to={`/recruiters?contact=${user.username}`}>Contact</ButtonLink>}
+      <Banner id={user.banner} className="fade block h-48 w-full sm:h-72 lg:h-88" />
+      <header className="wrap relative -mt-16 sm:-mt-24">
+        <Avatar of={user} size={112} />
+        <div className="mt-6 grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div>
+            <h1 className="text-4xl md:text-5xl">{user.name}</h1>
+            <p className="mt-3 text-lg">{user.headline || (user.track === "DEVELOPER" ? "Developer" : "Designer")}{user.isSample && <SampleTag className="ml-3" />}</p>
+            {facts.length > 0 && <p className="mt-1 text-dust">{facts.join(", ")}</p>}
+            {user.bio && <p className="mt-5 max-w-[60ch] text-dust">{user.bio}</p>}
+            <div className="mt-7 flex flex-wrap gap-2.5">
+              <Button small primary={viewer.isOwner} onClick={() => setShare(true)}>Share</Button>
+              {viewer.isOwner && <ButtonLink small to="/settings">Edit profile</ButtonLink>}
+              {user.openToRecruiters && !viewer.isOwner && !user.isSample && <ButtonLink small to={`/recruiters?contact=${user.username}`}>Contact</ButtonLink>}
+            </div>
           </div>
-          {user.visibility === "PRIVATE" && <p className="mt-5 rounded-md bg-panel px-4 py-3">Only you can see this page. Change that in <Link to="/settings#privacy" className="link">privacy settings</Link>.</p>}
-          {p.accounts.length > 2 && <OrbitMap items={p.accounts.filter((a) => a.current).map((a) => ({ id: a.provider, points: a.points }))} centre={user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("")} className="mt-8 hidden w-full lg:block" />}
-        </aside>
-        <div className="grid min-w-0 content-start gap-14 lg:pt-10">
-          {visible.map((s) => <section key={s.id} aria-label={SECTION_NAMES[s.id]} className="min-w-0"><h2 className="mb-5 text-xl">{SECTION_NAMES[s.id]}</h2><Content id={s.id} p={p} /></section>)}
-          {!visible.length && <Empty title="Nothing public yet">{user.name} has not published any work here.</Empty>}
+          <div>
+            <div className="flex items-center gap-6">
+              <Emblem tier={st.tier} size={104} />
+              <div><p className="head text-5xl">{st.score.toLocaleString("en-IN")}</p><p className="mt-1.5 text-dust">points, {st.tier.name}</p>
+                <p className="mt-1.5">{st.rank ? <Link to={board} className="link">#{st.rank.position} of {st.rank.total}</Link> : <span className="text-dust">Not on the leaderboard</span>}</p></div>
+            </div>
+            {viewer.isOwner && <Link to="/rank" className="link mt-5 inline-block text-sm">Explain my rank</Link>}
+          </div>
         </div>
+        {user.visibility === "PRIVATE" && <p className="mt-8 rounded-md bg-panel px-4 py-3">Only you can see this page. Change that in <Link to="/settings#privacy" className="link">privacy settings</Link>.</p>}
+      </header>
+      <div className="wrap mt-20 grid gap-20">
+        {visible.map((s) => <section key={s.id} aria-label={SECTION_NAMES[s.id]} className="grid min-w-0 gap-x-12 gap-y-6 lg:grid-cols-[12rem_minmax(0,1fr)]"><h2 className="text-xl">{SECTION_NAMES[s.id]}</h2><div className="min-w-0"><Content id={s.id} p={p} /></div></section>)}
+        {!visible.length && <Empty title="Nothing public yet">{user.name} has not published any work here.</Empty>}
       </div>
       <Share p={p} open={share} onClose={() => setShare(false)} />
     </>
@@ -62,7 +68,7 @@ function Content({ id, p }: { id: SectionId; p: P }) {
   if (!hasContent(p, id)) return <Missing id={id} />;
   switch (id) {
     case "highlights": return <div className="grid gap-4 md:grid-cols-2">{p.highlights.map((x, i) => <div key={x.id} className={`grid ${i === 0 ? "md:col-span-2" : ""}`}><ProjectCard p={x} lead={i === 0} /></div>)}</div>;
-    case "projects": return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{others(p).map((x) => <ProjectCard key={x.id} p={x} />)}</div>;
+    case "projects": return <div className="grid gap-4 sm:grid-cols-2">{others(p).map((x) => <ProjectCard key={x.id} p={x} />)}</div>;
     case "skills": return <Skills p={p} />;
     case "achievements": return <Achievements list={p.achievements} sample={p.user.isSample} />;
     case "seasons": return <ul>{p.seasons.map((s) => <li key={s.name} className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-line py-3"><Emblem tier={s.tier} size={48} /><span className="head text-lg">{s.name}</span><span className="label text-dust">{s.tier.name}, {s.score} points</span><span className="label ml-auto text-base">{s.rank ? `#${s.rank} of ${s.total}` : "Unranked"}</span></li>)}</ul>;
@@ -93,7 +99,7 @@ function Skills({ p }: { p: P }) {
           return (
             <li key={s.id}>
               <div className="mb-1 flex items-end justify-between"><span className="label text-lg">{s.name}</span><span className="head text-lg">{s.level}</span></div>
-              <Bar value={s.level} label={`${s.name} level`} tone="ice" />
+              <Bar value={s.level} label={`${s.name} level`} />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[0.9375rem]">
                 {s.endorsements.length ? <details><summary className="label text-aurora">{s.endorsements.length} {s.endorsements.length === 1 ? "endorsement" : "endorsements"}</summary><ul className="mt-1 text-dust">{s.endorsements.map((e, n) => <li key={n}>{e.username ? <Link to={`/u/${e.username}`} className="text-star hover:underline">{e.by}</Link> : e.by}, on {e.project}</li>)}</ul></details> : <span className="text-dust">No endorsements yet</span>}
                 {p.viewer.canEndorse && <Button small busy={busy} aria-label={`${mine ? "Withdraw endorsement for" : "Endorse"} ${s.name}`} onClick={() => run(() => mine ? api.del(`/u/${p.user.username}/endorse/${s.id}`) : api.post(`/u/${p.user.username}/endorse`, { skillId: s.id }), mine ? "Endorsement withdrawn." : `You endorsed ${s.name}.`)}>{mine ? "Withdraw" : "Endorse"}</Button>}

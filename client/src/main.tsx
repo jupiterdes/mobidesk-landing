@@ -1,5 +1,4 @@
 import "@fontsource-variable/onest/wght.css";
-import "@fontsource-variable/unbounded/wght.css";
 import "./index.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
