@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from "react-router";
-import { api, type Session } from "../lib/api";
+import { api, COOKIES_BLOCKED, type Session } from "../lib/api";
 import { useMe, useSession, useSignIn } from "../lib/hooks";
 import type { Me } from "../lib/types";
 import { Logo } from "./art";
@@ -12,6 +12,23 @@ const PUBLIC = [["/leaderboard/developers", "Leaderboard"], ["/teams", "Teams"],
 const own = (me: Me) => [
   ["/dashboard", "Dashboard"], [`/u/${me.username}`, "My profile"], ...(me.role === "STUDENT" ? [["/rank", "Explain my rank"]] : []), ...(me.role !== "STUDENT" ? [["/mentor", "Mentor review"]] : []), ...(me.role === "ADMIN" ? [["/admin", "Admin"]] : []), ["/settings", "Settings"],
 ] as [string, string][];
+
+/** Shown when a write fails because the browser never sends our cookies back, which is common inside another page's frame. */
+export function CookieNotice() {
+  const { pathname, search } = useLocation();
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const show = () => setShown(true);
+    addEventListener(COOKIES_BLOCKED, show);
+    return () => removeEventListener(COOKIES_BLOCKED, show);
+  }, []);
+  if (!shown) return null;
+  return (
+    <div role="alert" className="border-t border-line bg-bone text-navy">
+      <p className="wrap flex flex-wrap items-center gap-x-4 gap-y-1 py-3">Your browser is blocking cookies here, so you cannot log in. {window.self === window.top ? "Allow cookies for this site, then reload the page." : <a href={pathname + search} target="_blank" rel="noopener" className="font-semibold underline decoration-2 underline-offset-4">Open Rankerrrz in its own tab</a>}</p>
+    </div>
+  );
+}
 
 export function Layout() {
   const me = useMe();
@@ -51,6 +68,7 @@ export function Layout() {
             {me ? <Button small className="mt-4" onClick={logout}>Log out</Button> : <div className="mt-4 flex gap-3"><ButtonLink to="/login" small>Log in</ButtonLink><ButtonLink to="/signup" small primary>Create account</ButtonLink></div>}
           </nav>
         )}
+        <CookieNotice />
       </header>
       {me?.isDemo && (
         <aside aria-label="Demo account" className="bg-bone text-navy">

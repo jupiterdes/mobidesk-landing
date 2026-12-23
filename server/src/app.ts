@@ -24,6 +24,8 @@ export function createApp({ limitScale = 1 } = {}) {
   app.use(
     helmet({
       frameguard: ancestors.length ? false : { action: "deny" },
+      // Not "no-referrer": that makes some browsers hide the origin the CSRF check reads.
+      referrerPolicy: { policy: "same-origin" },
       strictTransportSecurity: https,
       crossOriginResourcePolicy: { policy: "same-origin" },
       contentSecurityPolicy: {

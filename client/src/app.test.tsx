@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerSchema } from "../../shared/schemas";
 import { TIERS } from "../../shared/ranks";
 import { BoardTable } from "./components/board";
+import { CookieNotice } from "./components/layout";
 import { BeforeAfter } from "./components/project";
 import { SkillEditor } from "./components/skills";
 import { Button, Field, FormError, Input, Load, VerifiedTag } from "./components/ui";
@@ -24,6 +25,13 @@ describe("api", () => {
     vi.stubGlobal("fetch", f);
     await expect(api.post("/x", { a: 1 })).resolves.toEqual({ ok: true });
     expect(f.mock.calls[2]![1].headers["x-csrf-token"]).toBe("fresh");
+  });
+  it("explains blocked cookies after the retry fails too", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("/auth/me") ? reply(200, { csrf: "fresh", user: null }) : reply(403, { error: { code: "COOKIES", message: "x" } })));
+    show(<CookieNotice />);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await expect(api.post("/auth/demo")).rejects.toMatchObject({ code: "COOKIES" });
+    expect((await screen.findByRole("alert")).textContent).toContain("blocking cookies");
   });
   it("turns network failures into a readable error", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError()));

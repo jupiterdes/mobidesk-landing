@@ -73,10 +73,12 @@ export function csrfToken(req: Request, res: Response) {
 }
 export const csrfGuard: RequestHandler = (req, res, next) => {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
-  const origin = req.headers.origin;
+  if (!req.cookies.rk_csrf) throw new ApiError(403, "COOKIES", "Your browser is blocking the cookies this site needs to log you in.");
+  // Some browsers send "null" for privacy. The signed token still has to match, and other sites cannot read it.
+  const origin = req.headers.origin === "null" ? undefined : req.headers.origin;
   const given = Buffer.from(req.get("x-csrf-token") ?? "");
-  const expected = Buffer.from(req.cookies.rk_csrf ? csrfToken(req, res) : "");
-  const tokenOk = expected.length > 0 && given.length === expected.length && timingSafeEqual(given, expected);
+  const expected = Buffer.from(csrfToken(req, res));
+  const tokenOk = given.length === expected.length && timingSafeEqual(given, expected);
   if (!tokenOk || (origin && origin !== new URL(env.APP_URL).origin)) throw new ApiError(403, "CSRF", "Your session changed. Reload the page and try again.");
   next();
 };

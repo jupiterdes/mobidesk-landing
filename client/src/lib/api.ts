@@ -5,6 +5,7 @@ export class ApiError extends Error {
     super(message);
   }
 }
+export const COOKIES_BLOCKED = "cookies-blocked";
 let csrf = "";
 interface Session { csrf: string; user: Me | null }
 const remember = <T>(data: T) => {
@@ -29,10 +30,11 @@ async function call<T>(method: string, path: string, body?: unknown, retry = tru
   if (res.ok) return remember(data as T);
   const e = data?.error;
   // Another tab logged in or out: pick up the new token and try once more.
-  if (e?.code === "CSRF" && retry) {
+  if ((e?.code === "CSRF" || e?.code === "COOKIES") && retry) {
     await call<Session>("GET", "/auth/me");
     return call<T>(method, path, body, false);
   }
+  if (e?.code === "COOKIES") dispatchEvent(new Event(COOKIES_BLOCKED));
   throw new ApiError(res.status, e?.code ?? "SERVER", e?.message ?? "Something broke on our side. Try again.", e?.fields);
 }
 export const api = {

@@ -84,6 +84,17 @@ describe("protection", () => {
     expect((await c.agent.patch("/api/me/profile").set("x-csrf-token", "x".repeat(43)).send({})).status).toBe(403);
     expect((await c.agent.patch("/api/me/profile").set("x-csrf-token", c.csrf).set("origin", "https://evil.test").send({})).status).toBe(403);
   });
+  it("accepts a hidden origin only with a valid token", async () => {
+    const c = await student();
+    const send = (token: string) => c.agent.patch("/api/me/profile").set("x-csrf-token", token).set("origin", "null").send({});
+    expect((await send(c.csrf)).body.error?.code).not.toBe("CSRF");
+    expect((await send("x".repeat(43))).body.error.code).toBe("CSRF");
+  });
+  it("says when the browser sends no cookies", async () => {
+    const res = await request(app).post("/api/auth/login").set("x-csrf-token", "x".repeat(43)).send({});
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe("COOKIES");
+  });
   it("sets httpOnly cookies and security headers", async () => {
     const res = await request(app).get("/api/auth/me");
     expect(String(res.headers["set-cookie"])).toMatch(/HttpOnly/);
